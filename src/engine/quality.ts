@@ -1,32 +1,22 @@
 import { allOptions, unique, type Q, type Guide } from '../domain'
+import { protectedIndex } from './exposure'
+import { violations } from './audit'
 import { grade } from './grading'
-export function canonical(q: Q) {
-  return [
-    q.exam,
-    q.type,
-    q.passage,
-    q.audio?.turns.join(' '),
-    q.stem,
-    q.data?.values,
-    q.interaction.kind === 'tokens'
-      ? q.interaction.tokens
-          .map((t) => t.text)
-          .sort()
-          .join(' ')
-      : '',
-  ]
-    .join(' ')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
-}
+import { canonical } from './canonical'
+export { canonical }
 export function validateImports(questions: Q[], bank: Q[], lessons: Guide[]) {
   const keys = new Set(bank.flatMap((q) => [q.id, q.fingerprint, canonical(q)]))
+  const match = protectedIndex(bank)
+  const refs = new Set(lessons.map((l) => l.id))
   for (const q of questions) {
+    delete q.quality
+    if (match(q) || violations(q, refs).length || ['__proto__', 'constructor', 'prototype'].includes(q.id))
+      throw Error('Invalid item')
     const itemKeys = [q.id, q.fingerprint, canonical(q)]
     if (
       itemKeys.some((k) => keys.has(k)) ||
       q.protected ||
+      (q.group && bank.some((b) => b.group === q.group)) ||
       !lessons.some((l) => l.id === q.lesson && l.exam === q.exam && l.section === q.section)
     )
       throw Error('Duplicate or missing reference')

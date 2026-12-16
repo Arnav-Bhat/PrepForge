@@ -1,3 +1,5 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from './db'
 import { lazy, Suspense, useEffect } from 'react'
 import { Routes, Route, Link, NavLink, Navigate, useLocation } from 'react-router-dom'
 import {
@@ -28,8 +30,9 @@ import {
   PanelLeftOpen,
   X,
 } from 'lucide-react'
-import { ui, useProfile, save, load, warn, library, useRuns } from './store'
+import { ui, useProfile, save, load, warn, library } from './store'
 import { strict } from './domain'
+const Studio = lazy(() => import('./features/Studio'))
 const Reports = lazy(() => import('./features/Review').then((m) => ({ default: m.History })))
 const Dashboard = lazy(() => import('./features/Dashboard')),
   Learn = lazy(() => import('./features/Learn')),
@@ -77,8 +80,10 @@ function Shell() {
   const { drawer, toggle, small, collapse } = ui(),
     p = useProfile(),
     path = useLocation().pathname,
-    runs = useRuns(),
-    active = runs.find((r) => strict(r) && ['active', 'instructions'].includes(r.state))
+    active = useLiveQuery(
+      async () =>
+        (await db.runs.where('state').anyOf(['active', 'instructions']).filter(strict).first()) ?? null,
+    )
   const solo = path.startsWith('/exam/')
   useEffect(() => {
     document.documentElement.dataset.theme = p.theme
@@ -94,6 +99,7 @@ function Shell() {
     window.addEventListener('keydown', close)
     return () => window.removeEventListener('keydown', close)
   }, [toggle])
+  if (active === undefined) return <div className="loading">Checking for an active assessment…</div>
   if (active && path !== '/exam/' + active.id) return <Navigate replace to={'/exam/' + active.id} />
   if (solo)
     return (
@@ -176,6 +182,7 @@ function Shell() {
         </header>
         <main key={path + p.exam}>
           <Routes>
+            <Route path="/studio" element={<Studio />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/learn/:lessonId?" element={<Learn />} />
             <Route path="/curriculum" element={<Learn />} />

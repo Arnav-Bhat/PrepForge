@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import { Question, Lesson, allOptions, spec, unique, type Q } from '../src/domain'
 import { grade } from '../src/engine/grading'
 import { generate, verifyQuant } from '../src/engine/quant'
-const dir = 'public/bank/',
+const dir = process.env.PREPFORGE_STAGE === 'yes' ? '.cache/staging/' : 'public/bank/',
   read = (k: string) => JSON.parse(fs.readFileSync(dir + k + '.json', 'utf8'))
 const bank: Q[] = read('manifest').files.flatMap(read)
 const lessons = Lesson.array().parse(read('lessons')),
@@ -79,13 +79,14 @@ for (const q of bank) {
       .sort()
       .join()
     check(
-      i.orders.every(
-        (order) =>
-          [...order].sort().join() === set &&
-          q.explanation.endsWith(
-            order.map((id) => i.tokens.find((t) => t.id === id)!.text).join(' ') + i.end,
-          ),
-      ),
+      i.orders.some((o) => o.join() === q.answer.join()) &&
+        i.orders.every(
+          (order) =>
+            [...order].sort().join() === set &&
+            q.explanation.includes(
+              order.map((id) => i.tokens.find((t) => t.id === id)!.text).join(' ') + i.end,
+            ),
+        ),
       q.id + ' token constraints',
     )
   }
@@ -180,7 +181,7 @@ const coverage = [
 fs.writeFileSync('CONTENT_COVERAGE.md', coverage.join('\n'))
 warnings.push(
   'Human semantic review outstanding. Repeated structures across generated contexts and recurring distractor patterns.',
-  'Review difficulty labels, single-skill coverage and TOEFL timing approximations before release.',
+  'Review estimated instructional difficulty and TOEFL timing approximations before release.',
 )
 const report = [
   '# Content validation',
@@ -190,8 +191,8 @@ const report = [
   ...warnings,
   '',
   bank.length + ' screens · ' + groups.size + ' grouped testlets · ' + lessons.length + ' lessons',
-  'Difficulty • ' + count('difficulty'),
-  'Review labels • ' + count('status'),
+  'Legacy generator parameter • ' + count('difficulty'),
+  'Legacy source flags • ' + count('status'),
   'Topics • ' + count('topic'),
   '',
   '[Coverage](CONTENT_COVERAGE.md)',

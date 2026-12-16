@@ -1,4 +1,5 @@
 import { shuffle, spec, unique, type Exam, type Form, type Q } from '../domain'
+import { eligible, levelOf } from './skills'
 const quota: Record<string, Record<string, number>> = {
   Issue: { issue: 1 },
   'Quant I': { single: 3, numeric: 4, comparison: 1, fraction: 1, multiple: 1, data: 2 },
@@ -29,7 +30,14 @@ export function assemble(
   protect = false,
   only?: string,
 ): Form {
-  const pool = bank.filter((q) => q.exam === exam && !q.protected && q.status !== 'skill')
+  const pool = bank.filter(
+    (q) =>
+      q.exam === exam &&
+      !q.protected &&
+      eligible(q) &&
+      (!q.quality?.reserved || protect) &&
+      (!protect || q.section !== 'Verbal' || !!q.quality?.reserved),
+  )
   const groups = Object.values(Object.groupBy(pool, (q) => q.group || q.id)) as Q[][]
   const byType = Object.groupBy(groups, (g) => g[0].type)
   const used = new Set<string>(),
@@ -45,8 +53,10 @@ export function assemble(
         while (left > 0) {
           const level = target === 2 ? [2, 1, 3, 2, 2][out.length % 5] : target
           const cost = (g: Q[]) =>
+            Number(protect && g.some((q) => q.quality!.flags.includes('Length cue'))) * 10 +
             Number(g.some((q) => seen.has(q.id))) * 100 +
-            Math.abs(g[0].difficulty - level) * 3 +
+            Math.abs(levelOf(g[0]) - (level === 1 ? 2 : level === 2 ? 3 : 4)) * 3 +
+            Number(out.some((q) => q.quality?.template === g[0].quality?.template)) * 4 +
             Number(out.some((q) => q.skill === g[0].skill))
           let pick: Q[] | undefined,
             score = Infinity
@@ -59,6 +69,18 @@ export function assemble(
               g[0].topic !== ['Arithmetic', 'Algebra', 'Geometry'][position]
             )
               continue
+            if (protect && type === 'issue' && !g[0].source.startsWith('PrepForge Issue 3')) continue
+            if (protect && type === 'completion') {
+              const sizes =
+                branch === 'base'
+                  ? [1, 2, 3, 1]
+                  : branch === 'lower'
+                    ? [1, 2, 3, 1, 2]
+                    : branch === 'standard'
+                      ? [1, 2, 3, 2, 3]
+                      : [1, 2, 3, 3, 3]
+              if (g[0].answer.length !== sizes[position]) continue
+            }
             if (type === 'completion' && position < 3 && g[0].answer.length !== position + 1) continue
             if (
               type === 'build_sentence' &&
@@ -123,7 +145,8 @@ export function validateForm(f: Form, bank: Q[]) {
           (q) =>
             !q ||
             q.exam !== f.exam ||
-            q.status === 'skill' ||
+            !eligible(q) ||
+            (q.quality?.reserved && !f.protected) ||
             q.section !== spec.modules[block].section ||
             (q.protected && q.protected !== f.id),
         )

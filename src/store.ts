@@ -1,3 +1,5 @@
+import { useMemo } from 'react'
+import { ordinary } from './engine/skills'
 import { create as store } from 'zustand'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
@@ -50,10 +52,28 @@ export async function load() {
   ])
   const data = await Promise.all(m.files.map((f) => json<Q[]>('/bank/' + f + '.json')))
   const packs = await db.packs.toArray()
+  const bank = [
+    ...data.flat(),
+    ...packs.flatMap((p) => p.questions.map((q) => ({ ...q, status: 'skill' as const, quality: undefined }))),
+  ]
+  const decisions = await db.decisions.orderBy('at').toArray()
+  const holds = new Set<string>()
+  for (const d of decisions)
+    if (d.action === 'hold') holds.add(d.qid + '@' + d.version)
+    else if (d.action === 'clear') holds.delete(d.qid + '@' + d.version)
+  const groups = new Set(bank.flatMap((q) => (q.group && holds.has(q.id + '@' + q.version) ? [q.group] : [])))
+  for (const q of bank)
+    if (holds.has(q.id + '@' + q.version) || groups.has(q.group || '')) {
+      if (q.quality) {
+        q.quality.state = 'quarantined'
+        q.quality.eligible = false
+        q.quality.flags.push('Local editorial hold')
+      }
+    }
   library.setState({
     lessons,
     forms,
-    bank: [...data.flat(), ...packs.flatMap((p) => p.questions)],
+    bank,
     ready: true,
   })
 }
@@ -70,7 +90,25 @@ export function useStart() {
   ) => {
     try {
       const r = create(pool, mode, title, seconds, form, order, branch)
-      await db.runs.add(r)
+      await db.transaction('rw', db.runs, async () => {
+        if (
+          await db.runs
+            .where('state')
+            .anyOf(['active', 'instructions'])
+            .filter((x) => x.mode === 'section' || x.mode === 'mock')
+            .first()
+        )
+          throw Error('Finish the active assessment first.')
+        const forbidden = new Set(
+          library
+            .getState()
+            .bank.filter((q) => !ordinary(q))
+            .map((q) => q.id + '@' + q.version),
+        )
+        if (!form?.protected && pool.some((q) => forbidden.has(q.id + '@' + q.version)))
+          throw Error('A selected item is on hold or reserved.')
+        await db.runs.add(r)
+      })
       go('/exam/' + r.id)
     } catch (e) {
       warn(e)
@@ -80,4 +118,7 @@ export function useStart() {
 export const useHistory = () => useLiveQuery(() => db.attempts.orderBy('at').toArray(), [], [])
 export const useRuns = () => useLiveQuery(() => db.runs.orderBy('updated').reverse().toArray(), [], [])
 export const useCards = () => useLiveQuery(() => db.cards.toArray(), [], [])
-export const useBank = () => library((s) => s.bank).filter((q) => !q.protected)
+export function useBank() {
+  const bank = library((s) => s.bank)
+  return useMemo(() => bank.filter(ordinary), [bank])
+}

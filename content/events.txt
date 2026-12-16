@@ -1,10 +1,10 @@
-equipment repairs|move the session to another room|check the revised map|a room change|the room is booked for repairs
-a transit strike|offer remote attendance|request a video link|an online option|travel may be difficult
-unexpected demand|add a second group|select a time slot|a choice of sessions|the original group is full
-a scheduling conflict|postpone the meeting|confirm the new date|a later date|the host has another commitment
-a staff shortage|shorten the introduction|read the briefing in advance|a shorter introduction|fewer staff are available
-accessibility concerns|provide printed instructions|collect a large-print copy|accessible materials|the original text is hard to read
-a network upgrade|use paper registration|bring a signed form|paper enrollment|the online system is offline
-a budget reduction|waive the materials requirement|ask about shared supplies|shared equipment|individual kits cost too much
-a guest visit|include a discussion|prepare a question|a discussion period|a guest will attend
-new security rules|check identification|show a campus card|an identity check|access is restricted
+repairs at the main entrance|use the side entrance for check-in|check the revised map|a different entrance|the main doors will be closed
+a bus detour|allow an extra half hour for arrivals|look up the temporary bus stop|a longer arrival window|buses will stop farther away
+unexpected demand|add a second check-in desk|look up the line for your last name|two check-in lines|the lines will be divided alphabetically
+a scheduling conflict|move the welcome meeting to next week|confirm the new date|a later welcome meeting|the host is unavailable this week
+a staff shortage|shorten the introduction|read the briefing in advance|a shorter introduction|the presenter has less time
+requests for larger print|offer large-print instructions|indicate a preferred print size|a choice of print sizes|the team needs a count for the printer
+a network upgrade|switch to paper registration|bring a signed form|paper registration|the online system will be offline
+a printing delay|send the program by email|check the address on your registration|an electronic program|the team needs a working address
+a guest visit|include a discussion with a guest|prepare a question for the guest|a new discussion period|the guest wants to hear from participants
+new entry rules|check identification at the door|bring a campus card|an identity check|staff must verify each visitor's identity

@@ -1,3 +1,4 @@
+import { ordinary, usable } from './skills'
 import { db } from '../db'
 import { current, spec, strict, uid, type Run, type Q, type Result, type Form } from '../domain'
 import { canBack, diagnose, followUps, grade, hasAnswer, remaining, route, schedule } from './grading'
@@ -11,6 +12,12 @@ export function create(
   branch = 'standard',
 ): Run {
   if (!pool.length) throw Error('No matching items. Change the filters or allow repeats.')
+  if (
+    pool.some(
+      (q) => !usable(q) || (!ordinary(q) && !(mode === 'mock' && form?.protected && q.protected === form.id)),
+    )
+  )
+    throw Error('This item is reserved or on hold.')
   const block = order[0] || title
   const ids = form ? (form.blocks[block][branch] ?? form.blocks[block].base) : pool.map((q) => q.id)
   if (!ids?.length || new Set(ids).size !== ids.length) throw Error('Incomplete or duplicate item selection')
@@ -78,7 +85,7 @@ export async function update(
   bank: Q[] = [],
   now = Date.now(),
 ) {
-  return db.transaction('rw', db.runs, db.attempts, db.cards, async () => {
+  return db.transaction('rw', db.runs, db.attempts, db.cards, db.notes, async () => {
     const r = await db.runs.get(id)
     if (!r || r.revision !== revision) throw Error('Another tab changed this session. Reload to continue.')
     if (['completed', 'abandoned'].includes(r.state)) throw Error('This session is locked.')
@@ -156,6 +163,7 @@ export async function update(
       const history = (await db.attempts.orderBy('at').reverse().limit(500).toArray()).reverse(),
         seen = new Set((await db.attempts.orderBy('q.id').uniqueKeys()).map(String)),
         prior = new Set(await db.attempts.orderBy('q.fingerprint').uniqueKeys())
+      const viewed = new Set(await db.notes.where('id').startsWith('view:').primaryKeys())
       let points = 0,
         total = 0
       for (const item of r.pool.filter((x) => r.ids.includes(x.id))) {
@@ -176,7 +184,7 @@ export async function update(
           at: now,
           seconds,
           assisted,
-          first: !prior.has(item.fingerprint),
+          first: !(item.quality?.demonstration&&viewed.has('view:'+item.lesson)) && !seen.has(k) && !prior.has(item.fingerprint),
           value: v,
           ...g,
           flag: r.flags.includes(k),

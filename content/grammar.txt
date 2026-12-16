@@ -3,16 +3,16 @@ What did the office confirm?|The office~confirmed~that~we~must~@|.|Keep statemen
 What have the organizers recommended?|They~have~recommended~that we~@|.|Use have with the past participle and a base verb in the recommendation.
 What is still unclear?|I~wonder~whether~we~should~@|.|Indirect questions use subject before modal.
 Ask your partner about the requirement.|Do~we~need~to~@|?|Use do before the subject and a base verb after it.
-Express a negative obligation.|We~are~not~required~to~@|.|Place not after the finite form of be.
-What happens if the room opens?|If the room opens,~we~will~be able~to~@|.|Start with the condition and use will in the result.
+Explain that the action is optional.|We~are~not~required~to~@|.|Place not after are to remove the obligation. Putting it after required would prohibit the action.
+What happens if we get permission?|If we get permission,~we~will~be able~to~@|.|Start with the condition and use will in the result.
 Describe the people who received the message.|The students~who received the message~were~asked~to~@|.|The relative clause follows its antecedent and plural students takes were.
 What is the first step?|Our first task~is~to~@|.|An infinitive can name the task after is.
-How can you avoid extra work?|We~can~avoid~having~to~@|.|Avoid selects a gerund. Having takes a to-infinitive.
+What is still possible?|We~can~still~@|.|Still can come after can or before it for emphasis. Keep the action after the modal.|0,2,1,3
 What did you arrange?|We~made~a plan~to~@|.|Keep the determiner with the noun and follow plan with an infinitive.
 What might the committee decide?|The committee~may~decide~to~@|.|A modal selects the bare form decide.
-Report the instruction politely.|Would~you~please~@|?|Place the modal before the subject in a polite request.
+Make a polite request.|Would~you~please~@|?|Place the modal before the subject. Please can come just before the action or at the end.|0,1,3,2
 What was expected before the change?|We~had~been~expected~to~@|.|A past perfect passive uses had been and a participle.
-Describe the only remaining option.|The only remaining option~is~for us~to~@|.|Keep the subject of the infinitive after for.
+Describe the only remaining option.|The only remaining option~is~for us~to~@|.|For us can identify whose option it is or who will carry out the action.|0,2,1,3,4
 What should the new students know?|It~is~important~that new students~@|.|Use a formal anticipatory subject and a that clause.
 How certain is the instruction?|It~seems~likely~that we~will~@|.|A linking verb selects an adjective before the content clause.
 What did the assistant explain?|The assistant~explained~why~we~must~@|.|Use statement order in an embedded why clause.

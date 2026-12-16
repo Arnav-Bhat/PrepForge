@@ -10,6 +10,7 @@ import {
   type Card,
   type Exam,
 } from '../domain'
+import { ordinary, eligible } from './skills'
 export const firsts = (a: Result[]) => a.filter((x) => x.total && x.first && !x.assisted)
 export function summary(rows: Result[]) {
   const a = rows.filter((x) => x.total > 0),
@@ -86,8 +87,8 @@ export function daily(
     pace = Math.min(1.6, Math.max(1, summary(firsts(a).slice(-20)).pace))
   const pool = bank.filter(
     (q) =>
-      !q.protected &&
-      q.status !== 'skill' &&
+      ordinary(q) &&
+      eligible(q) &&
       (focus === 'Mixed' || q.exam === focus) &&
       !q.audio &&
       q.interaction.kind !== 'essay',
@@ -143,14 +144,28 @@ export function estimate(a: Result[], exam: Exam, section: string) {
     return { n: open.length, value, low: value, high: value, self: true }
   }
   if (n < s.minimum) return
-  let theta = 0
-  const clip = (x: number) => Math.max(0, Math.min(1, x))
-  for (const x of objective)
-    theta = Math.max(-3, Math.min(3, theta + s.k * (x.points / x.total - 1 / (1 + Math.exp(x.q.b - theta)))))
-  const map = (t: number) =>
-    gre ? Math.round(130 + 40 * clip(0.5 + t / 6)) : Math.round(2 + 10 * clip(0.5 + t / 6)) / 2
-  const margin = Math.max(0.35, 3 / Math.sqrt(n))
-  return { n, value: map(theta), low: map(theta - margin), high: map(theta + margin), self: false }
+  // One independent binary observation per stimulus group. A multi-blank screen must be wholly correct.
+  const used = new Set<string>()
+  const items = objective.filter((x) => {
+    const key = x.q.group || x.q.fingerprint
+    if (used.has(key)) return false
+    used.add(key)
+    return true
+  })
+  const m = items.length
+  if (m < s.minimum) return
+  const p = items.filter((a) => a.points === a.total).length / m,
+    z = 1.96,
+    den = 1 + (z * z) / m
+  const center = (p + (z * z) / (2 * m)) / den
+  const half = (z * Math.sqrt((p * (1 - p)) / m + (z * z) / (4 * m * m))) / den
+  return {
+    n: m,
+    value: Math.round(p * 100),
+    low: Math.max(0, Math.floor(100 * (center - half))),
+    high: Math.min(100, Math.ceil(100 * (center + half))),
+    self: false,
+  }
 }
 export const roundBand = (values: number[]) =>
   values.length === 4 ? Math.round(values.reduce((a, b) => a + b, 0) / 2) / 2 : undefined

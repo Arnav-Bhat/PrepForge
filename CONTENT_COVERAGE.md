@@ -2,7 +2,7 @@
 Counts represent materialized records after structural validation. Semantic diversity and benchmark suitability remain separate review gates.
 | Category | Actual | Floor | Target | Numerical gap |
 |---|---:|---:|---:|---:|
-| GRE Quant | 7000 | 5000 | 5000 | 0 |
+| GRE Quant | 7672 | 5000 | 5000 | 0 |
 | GRE Verbal | 2500 | 600 | 2500 | 0 |
 | GRE Issue | 100 | 50 | 100 | 0 |
 | TOEFL Reading | 1550 | 500 | 1000 | 0 |
@@ -25,12 +25,12 @@ Reading and Listening stretch goals are 1,500 each. The distinct passage, reason
 
 | Task | Screens | Slots | Objective points | Testlets | Reserved screens |
 |---|---:|---:|---:|---:|---:|
-| numeric | 4086 | 4086 | 4086 | 0 | 38 |
-| comparison | 143 | 143 | 143 | 0 | 14 |
-| fraction | 286 | 286 | 286 | 0 | 8 |
-| data | 286 | 286 | 286 | 143 | 16 |
-| multiple | 143 | 143 | 143 | 0 | 8 |
-| single | 2056 | 2056 | 2056 | 0 | 30 |
+| numeric | 4230 | 4230 | 4230 | 0 | 38 |
+| comparison | 239 | 239 | 239 | 0 | 14 |
+| fraction | 334 | 334 | 334 | 0 | 8 |
+| data | 382 | 382 | 382 | 191 | 16 |
+| multiple | 239 | 239 | 239 | 0 | 8 |
+| single | 2248 | 2248 | 2248 | 0 | 30 |
 | equivalence | 700 | 700 | 700 | 0 | 28 |
 | completion | 900 | 900 | 900 | 0 | 38 |
 | comprehension | 900 | 900 | 900 | 150 | 48 |

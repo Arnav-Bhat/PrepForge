@@ -1,3 +1,5 @@
+import { improveIssues } from './issues'
+import { annotate } from './annotate'
 import { gre, rows } from './semantic'
 import { toefl } from './toefl'
 import fs from 'node:fs'
@@ -43,9 +45,27 @@ if (targeted && !sample && (arg('exam') === 'toefl' || (arg('section') && arg('s
 const quant: Q[] = [],
   seen = new Set<string>(),
   skills = arg('topic') ? [arg('topic')] : families
-const count = Number(arg('n') || (sample ? 20 : 7000))
+const standard = !targeted && !sample && seed === 20261216
+const count = Number(arg('n') || (sample ? 20 : 7000 + (standard ? 48 * (families.length - 49) : 0)))
+if (standard) {
+  const previous: [string, number, number][] = JSON.parse(fs.readFileSync('content/quant-seeds.json', 'utf8'))
+  function include(q: Q) {
+    if (seen.has(q.fingerprint)) return false
+    if (!verifyQuant(q)) throw Error('Check ' + q.id)
+    seen.add(q.fingerprint)
+    quant.push(Question.parse(q))
+    return true
+  }
+  for (const [skill, s, d] of previous)
+    if (!include(generate(s, skill, d))) throw Error('Merged V2 seed ' + skill + ' ' + s)
+  for (const skill of families.slice(49)) {
+    let left = 48
+    for (let j = 0; left && j < 1200; j++) if (include(generate(seed + j, skill, 1 + (j % 3)))) left--
+    if (left) throw Error('Insufficient distinct variants for ' + skill)
+  }
+}
 if (!Number.isInteger(count) || count <= 0 || count > 50000) throw Error('Invalid batch size')
-if (args.includes('--resume') && fs.existsSync(checkpointPath)) {
+if (!standard && args.includes('--resume') && fs.existsSync(checkpointPath)) {
   const checkpoint = JSON.parse(fs.readFileSync(checkpointPath, 'utf8'))
   if (checkpoint.key !== JSON.stringify([seed, count, skills, arg('difficulty'), arg('type')]))
     throw Error('Checkpoint parameters do not match.')
@@ -113,7 +133,7 @@ const lessons: Guide[] = skills
   })
 const files = ['quant'],
   counts: Record<string, number> = { quant: quant.length }
-write('quant', quant)
+if (sample || targeted) write('quant', quant)
 if (!sample && !targeted) {
   const other = [...gre(), ...toefl()]
   for (const [skill, title, concept, method, pitfall] of rows('guides')) {
@@ -136,6 +156,9 @@ if (!sample && !targeted) {
         ),
     })
   }
+  improveIssues(other)
+  annotate([...quant, ...other], lessons)
+  write('quant', quant)
   for (const exam of ['gre', 'toefl']) {
     const qs = other.filter((q) => q.exam.toLowerCase() === exam)
     write(exam, qs)
@@ -147,5 +170,5 @@ write('confusables', rows('confusables'))
 write('strategy', rows('strategy'))
 write('essays', rows('essays'))
 write('lessons', lessons)
-write('manifest', { version: '2.0.0', seed, files, counts })
+write('manifest', { version: '3.0.0', seed, files, counts })
 console.log({ seed, variants: quant.length, families: skills.length })

@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
+  "version": "3.0.0",
   "gre": "2023-09-22",
   "toefl": "2026-01-21",
   "sources": [
@@ -157,13 +157,10 @@
     "repeatSeconds": [8, 8, 10, 10, 10, 12, 12],
     "interviewSeconds": 45,
     "listenSeconds": 35,
-    "initial": 0,
-    "k": 0.24,
-    "bounds": [-3, 3],
     "minimum": 8,
     "repeatWeight": 0,
     "assistWeight": 0,
-    "notes": "Simulator chooses module splits, per-item media windows, thresholds, equal objective slot weights and ability mapping. No experimental slots."
+    "notes": "Simulator chooses module splits, per-item media windows, thresholds, equal objective slot weights and practice accuracy intervals. No experimental slots."
   },
   "ranges": {
     "GRE": [130, 170],

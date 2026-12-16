@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import { useLocation, Link } from 'react-router-dom'
-import { useBank, useStart, useHistory, useProfile, useCards, warn } from '../store'
+import { protectedIndex } from '../engine/exposure'
+import { mathTeaching } from '../engine/mathTeaching'
+import { classify } from '../engine/audit'
+import { eligible, levelOf } from '../engine/skills'
+import { library, useBank, useStart, useHistory, useProfile, useCards, warn } from '../store'
 import { day, label, shuffle, unique, type Q } from '../domain'
 import { Head, Pick } from '../ui'
 import { families, generate, verifyQuant } from '../engine/quant'
@@ -33,17 +37,17 @@ export default function Practice() {
   const choices = topics.filter(
     (q) =>
       (!skill || q.skill === skill) &&
-      (!level || q.difficulty === +level) &&
+      (!level || levelOf(q) === +level) &&
       {
         Unseen: !seen.has(q.id),
         Attempted: seen.has(q.id),
         Incorrect: wrong.has(q.id),
         Flagged: flagged.has(q.id),
         Due: due.has('mistake:' + q.id),
-        Authored: q.status === 'authored',
+        Composed: q.status === 'authored',
         Generated: q.status === 'machine',
-        'Skill only': q.status === 'skill',
-        'Mock eligible': q.status !== 'skill',
+        'Skill only': !eligible(q),
+        'Mock eligible': eligible(q),
         All: true,
       }[filter],
   )
@@ -52,11 +56,23 @@ export default function Practice() {
     if (prompt && lab) items = choices.filter((q) => q.id === prompt)
     if (fresh) {
       items = []
-      const ids = new Set([...bank, ...history.map((a) => a.q)].map((q) => q.fingerprint)),
+      const protectedMatch = protectedIndex(library.getState().bank)
+      const ids = new Set([...library.getState().bank, ...history.map((a) => a.q)].map((q) => q.fingerprint)),
         fs = families.filter((f) => topics.some((q) => q.skill === f) && (!skill || skill === f))
       for (let i = 0; fs.length && i < 3000 && items.length < size; i++) {
-        const q = generate(Math.floor(Date.now() / 100) + i, fs[i % fs.length], Number(level || 2))
-        if ((!type || type === q.type) && !ids.has(q.fingerprint) && verifyQuant(q)) {
+        const q = generate(
+          Math.floor(Date.now() / 100) + i,
+          fs[i % fs.length],
+          Math.min(3, Math.ceil(Number(level || 3) / 2)),
+        )
+        q.quality = classify(q, q.skill, [], mathTeaching(q))
+        if (
+          (!level || levelOf(q) === +level) &&
+          (!type || type === q.type) &&
+          !ids.has(q.fingerprint) &&
+          !protectedMatch(q) &&
+          verifyQuant(q)
+        ) {
           items.push(q)
           ids.add(q.fingerprint)
         }
@@ -126,7 +142,13 @@ export default function Practice() {
             any="All skills"
             set={setSkill}
           />
-          <Pick name="Difficulty" value={level} options={['1', '2', '3']} any="Mixed" set={setLevel} />
+          <Pick
+            name="Difficulty"
+            value={level}
+            options={['1', '2', '3', '4', '5']}
+            any="Mixed"
+            set={setLevel}
+          />
           <Pick
             name="Pool"
             value={filter}
@@ -137,7 +159,7 @@ export default function Practice() {
               'Incorrect',
               'Flagged',
               'Due',
-              'Authored',
+              'Composed',
               'Generated',
               'Skill only',
               'Mock eligible',

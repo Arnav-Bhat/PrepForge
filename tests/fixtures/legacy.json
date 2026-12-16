@@ -1,0 +1,31 @@
+{
+  "id": "q-percentages-20261216",
+  "version": "2.0.0",
+  "exam": "GRE",
+  "section": "Quant",
+  "type": "numeric",
+  "difficulty": 1,
+  "b": -1,
+  "topic": "Arithmetic",
+  "skill": "percentages",
+  "stem": "What is 36% of 3800?",
+  "interaction": {
+    "kind": "numeric"
+  },
+  "answer": ["1368"],
+  "slots": 1,
+  "explanation": "Divide 3800 by 100, then multiply by 36.",
+  "fast": "Divide 3800 by 100, then multiply by 36.",
+  "hints": [
+    "Arithmetic • percentages",
+    "Divide 3800 by 100, then multiply by 36.",
+    "Divide 3800 by 100, then multiply by 36."
+  ],
+  "target": 75,
+  "lesson": "percentages",
+  "seed": 20261216,
+  "params": [38, 36, 12],
+  "fingerprint": "percentages:What is 36% of 3800?",
+  "source": "Parametric 2",
+  "status": "machine"
+}

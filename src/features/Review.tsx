@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { db } from '../db'
 import { display, label, type Q, type Result } from '../domain'
-import { library, useStart, useRuns } from '../store'
+import { useBank, useStart, useRuns } from '../store'
 import { diagnose, grade, transcript } from '../engine/grading'
 import { Empty, Head, pct } from '../ui'
 import { Lookup } from './Lookup'
@@ -32,7 +32,7 @@ export function Feedback({ q, v, result }: { q: Q; v: string[]; result?: Result 
   const { points, total } = grade(q, v),
     d = result?.diagnosis ?? diagnose(q, v, q.target, [], [])
   const start = useStart(),
-    bank = library((s) => s.bank),
+    bank = useBank(),
     follow = bank.filter((x) => d.follow.includes(x.id))
   return (
     <div className="stack feedback">
@@ -199,7 +199,9 @@ export default function Results() {
     ),
     start = useStart()
   const [pos, set] = useState(0),
-    x = a[pos]
+    x = a[pos],
+    available = useBank(),
+    byId = new Map(available.map((q) => [q.id, q]))
   if (!r || r.state !== 'completed' || !x)
     return (
       <Empty to="/review" action="View sessions">
@@ -208,7 +210,7 @@ export default function Results() {
     )
   const total = a.reduce((t, y) => t + y.total, 0),
     points = a.reduce((t, y) => t + y.points, 0),
-    wrong = a.filter((y) => y.points < y.total)
+    wrong = a.filter((y) => y.points < y.total && byId.get(y.q.id)?.version === y.q.version)
   return (
     <>
       <Head

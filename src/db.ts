@@ -1,7 +1,8 @@
 import Dexie, { type Table } from 'dexie'
 import { z } from 'zod'
-import { Settings, Session, Attempt, SRS, Task, Note, ContentPack, type Word } from './domain'
+import { Decision, Settings, Session, Attempt, SRS, Task, Note, ContentPack, type Word } from './domain'
 export const records = {
+  decisions: Decision,
   profile: Settings,
   runs: Session,
   attempts: Attempt,
@@ -33,6 +34,10 @@ export function connect(name = 'prepforge-v2') {
   db.version(2).stores({
     cards: 'id,kind,due,[kind+due]',
     attempts: 'id,session,at,q.id,q.skill,q.fingerprint,q.group',
+  })
+  db.version(3).stores({
+    decisions: 'id,qid,at',
+    attempts: 'id,session,at,q.id,q.skill,q.fingerprint,q.group,[q.skill+at]',
   })
   return db
 }

@@ -1,5 +1,9 @@
+import {useLiveQuery} from 'dexie-react-hooks'
+import {db} from '../db'
+import { Benchmarks } from './Benchmarks'
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
+import { familyOf, eligible } from '../engine/skills'
 import { spec, type Form } from '../domain'
 import { useHistory, useProfile, useStart, library, warn } from '../store'
 import { assemble, branches, formIds, validateForm } from '../engine/forms'
@@ -12,7 +16,8 @@ export default function Assess() {
     mock = useLocation().pathname === '/mocks',
     start = useStart(),
     history = useHistory(),
-    seen = new Set(history.map((a) => a.q.id))
+    views=useLiveQuery(()=>db.notes.where('id').startsWith('view:').primaryKeys(),[],[] as string[]),
+    seen = new Set([...history.map((a) => a.q.id),...library.getState().lessons.flatMap(l=>views.includes('view:'+l.id)?l.exampleIds||[]:[])])
   const [media, ok] = useState(false)
   const [selected, set] = useState(spec.order[p.exam][p.exam === 'GRE' ? 2 : 0]),
     [branch, choose] = useState('lower'),
@@ -20,6 +25,8 @@ export default function Assess() {
   const block = spec.order[p.exam].includes(selected) ? selected : spec.order[p.exam][0]
   const needs =
     p.exam === 'TOEFL' && (mock || ['Speaking', 'Listening'].includes(spec.modules[block].section))
+  const prior = new Set(history.map((a) => familyOf(a.q))),
+    index = new Map(bank.map((q) => [q.id, q]))
   function build() {
     try {
       const f = assemble(p.exam, bank, Date.now(), seen, false, mock ? undefined : block)
@@ -45,16 +52,22 @@ export default function Assess() {
     )
   }
   const card = (f: Form) => {
-    const repeat = formIds(f).filter((id) => seen.has(id)).length
+    const ids = formIds(f),
+      repeat = ids.filter((id) => seen.has(id)).length,
+      shared = ids.filter((id) => prior.has(familyOf(index.get(id)!))).length,
+      blocked = ids.some((id) => !eligible(index.get(id)!))
     return (
       <section className="panel stack" key={f.id}>
         <h3>{f.protected ? 'Protected benchmark' : 'Assembled form'}</h3>
-        <small>{f.id}</small>
+        <small>
+          {f.id} · {repeat ? 'Retake or prior exposure' : 'First exposure'} · {shared} in familiar families
+        </small>
+        {blocked && <p>Unavailable due to a quality hold.</p>}
         <p>
           {repeat ? repeat + ' previously seen items · exposed' : 'Unseen items'} across all routes ·{' '}
           {f.overlap} IDs shared with earlier forms or recorded exposure
         </p>
-        <button disabled={needs && !media} onClick={() => launch(f)}>
+        <button disabled={blocked || (needs && !media)} onClick={() => launch(f)}>
           Start mock
         </button>
       </section>
@@ -87,6 +100,7 @@ export default function Assess() {
             </button>
             {fresh && card(fresh)}
           </section>
+          <Benchmarks rows={history} />
           <div className="grid3">{forms.map(card)}</div>
         </>
       ) : (

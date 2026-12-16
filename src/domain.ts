@@ -34,6 +34,54 @@ const interaction = z.discriminatedUnion('kind', [
   }),
 ])
 export const AudioClip = z.object({ id, turns: strings, rate: n, seconds: n, voices: strings })
+const level = n.int().min(1).max(5)
+export const Quality = z
+  .object({
+    subtopic: id,
+    secondary: strings,
+    prerequisites: strings,
+    family: id,
+    template: id,
+    cluster: id,
+    author: level.optional(),
+    level,
+    evidence: strings,
+    steps: n.int().positive(),
+    complexity: id,
+    validation: strings,
+    flags: strings,
+    eligible: z.boolean(),
+    reserved: z.boolean().optional(),
+    neighbor: s.optional(),
+    demonstration:z.boolean().optional(),
+    state: z.enum([
+      'draft',
+      'structurally validated',
+      'automatically checked',
+      'editorially reviewed',
+      'empirically calibrated',
+      'quarantined',
+      'retired',
+    ]),
+    reviewEvidence: s.optional(),
+    calibrationStudy: s.optional(),
+    license: id,
+    generator: id,
+    alternative: s.optional(),
+    misconception: s.optional(),
+    strategy: s.optional(),
+  })
+  .refine((x) => x.state !== 'editorially reviewed' || !!x.reviewEvidence?.trim())
+  .refine((x) => x.state !== 'empirically calibrated' || !!x.calibrationStudy?.trim())
+export const Decision = z.object({
+  id,
+  qid: id,
+  version: id,
+  at: n,
+  reviewer: s.trim().min(1).max(80).optional(),
+  action: z.enum(['hold', 'clear', 'flag', 'reviewed']),
+  reason: s.trim().min(4).max(2000),
+})
 export const Question = z.object({
   id,
   version: id,
@@ -65,6 +113,7 @@ export const Question = z.object({
   rubric: strings.optional(),
   model: s.optional(),
   protected: s.optional(),
+  quality: Quality.optional(),
 })
 export type Q = z.infer<typeof Question>
 export const Lesson = z.object({
@@ -76,6 +125,7 @@ export const Lesson = z.object({
   method: id,
   pitfall: id,
   prerequisite: s,
+  exampleIds:strings.optional(),
   examples: strings,
   duration: n,
 })
@@ -89,6 +139,27 @@ export const TestForm = z.object({
   overlap: n,
 })
 export type Form = z.infer<typeof TestForm>
+export const Benchmark = z
+  .object({
+    id,
+    exam,
+    date: s.regex(/^\d{4}-\d{2}-\d{2}$/),
+    measure: z.enum(['Quant', 'Verbal', 'Writing', 'Overall', 'Listening', 'Reading', 'Speaking']),
+    score: n,
+  })
+  .refine((x) =>
+    x.exam === 'GRE'
+      ? x.measure === 'Writing'
+        ? x.score >= 0 && x.score <= 6 && Number.isInteger(x.score * 2)
+        : ['Quant', 'Verbal'].includes(x.measure) &&
+          Number.isInteger(x.score) &&
+          x.score >= 130 &&
+          x.score <= 170
+      : !['Verbal', 'Quant'].includes(x.measure) &&
+        x.score >= 1 &&
+        x.score <= 6 &&
+        Number.isInteger(x.score * 2),
+  )
 export const Settings = z.object({
   id,
   name: s,
@@ -99,6 +170,7 @@ export const Settings = z.object({
   dates: dict(s),
   targets: dict(s),
   confidence: dict(s),
+  benchmarks: Benchmark.array().optional(),
   rest: n.array(),
   quota: n,
   ready: z.boolean(),

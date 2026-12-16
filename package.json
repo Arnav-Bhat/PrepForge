@@ -1,12 +1,15 @@
 {
   "name": "prepforge",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=22.13"
   },
   "scripts": {
+    "content:rebuild": "node scripts/rebuild.mjs",
+    "samples": "node node_modules/tsx/dist/cli.mjs scripts/samples.ts",
+    "audit:content": "node node_modules/tsx/dist/cli.mjs scripts/diversity.ts",
     "review:questions": "node node_modules/tsx/dist/cli.mjs scripts/review.ts",
     "dev": "node node_modules/vite/bin/vite.js",
     "preview": "node node_modules/vite/bin/vite.js preview",
@@ -18,13 +21,13 @@
     "content:generate": "node node_modules/tsx/dist/cli.mjs scripts/content.ts",
     "gen:questions": "node node_modules/tsx/dist/cli.mjs scripts/content.ts --sample",
     "content:report": "node node_modules/tsx/dist/cli.mjs scripts/validate.ts",
-    "validate": "node node_modules/tsx/dist/cli.mjs scripts/validate.ts && npm run dictionary:validate && npm run mocks:validate",
+    "validate": "node node_modules/tsx/dist/cli.mjs scripts/validate.ts && npm run audit:content -- --check && npm run dictionary:validate && npm run mocks:validate",
     "dictionary:fetch": "node scripts/dictionary.mjs fetch",
     "dictionary:import": "node scripts/dictionary.mjs import",
     "dictionary:build": "node scripts/dictionary.mjs build",
     "dictionary:validate": "node scripts/dictionary.mjs validate",
     "dictionary:report": "node scripts/dictionary.mjs report",
-    "mocks:assemble": "node node_modules/tsx/dist/cli.mjs scripts/forms.ts",
+    "mocks:assemble": "node node_modules/tsx/dist/cli.mjs scripts/forms.ts && npm run audit:content",
     "mocks:validate": "node node_modules/tsx/dist/cli.mjs scripts/forms.ts --validate",
     "verify": "npm run typecheck && npm run lint && npm run validate && npm test && npm run build && npm run test:e2e"
   },

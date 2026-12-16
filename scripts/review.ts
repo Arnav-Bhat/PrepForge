@@ -13,7 +13,7 @@ const reader = (f: string) => JSON.parse(fs.readFileSync(f, 'utf8'))
 const known: Q[] = ['quant', 'gre', 'toefl'].flatMap((k) => reader('public/bank/' + k + '.json'))
 const model = process.env.PREPFORGE_MODEL || ''
 const file = arg('file'),
-  approve = arg('approve') === 'yes'
+  approve = arg('approve') === 'yes' && !!arg('reason')?.trim()
 let candidates: Q[] = []
 if (file) candidates = Question.array().parse(reader(file))
 else {
@@ -79,14 +79,14 @@ for (const q of candidates) {
             ? 'math invariant'
             : ''
   if (reason) rejected.push({ id: q.id, reason })
-  else accepted.push({ ...q, status: approve && file ? 'approved' : 'skill', protected: undefined })
+  else accepted.push({ ...q, status: 'skill', protected: undefined, quality: undefined })
 }
 const name = root + Date.now(),
-  status = approve && file ? 'approved' : 'pending review'
+  status = approve && file ? 'locally accepted for skill practice' : 'pending review'
 fs.writeFileSync(name + '.json', JSON.stringify(accepted))
 fs.writeFileSync(
   name + '.report.json',
-  JSON.stringify({ status, accepted: accepted.map((q) => q.id), rejected }),
+  JSON.stringify({ status, reason: arg('reason'), accepted: accepted.map((q) => q.id), rejected }),
 )
 if (approve && file && accepted.length)
   fs.writeFileSync(

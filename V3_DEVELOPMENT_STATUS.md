@@ -15,3 +15,18 @@ C • extend lessons, feedback, interventions, revision and the notebook around 
 D • connect evidence to a skill graph, confidence, selection, planning and readiness.
 E • unify language practice, revision, media reliability and optional providers.
 F • verify migration, full integration, performance and offline behavior. Inspect samples, reconcile reports and checkpoint locally.
+
+## Continuation checkpoint
+
+| Phase | State | Evidence and next check |
+|---|---|---|
+| A | Verified | 56c7113 on master, V2 verify exit 0. Both migration tests passed again. |
+| B | Interrupted | Five quality checks passed, bank metadata check failed against V2 JSON. Incomplete math, verbal and TOEFL exports blocked tsc. Finish the generators, run npm run content:generate then npm run mocks:assemble and npm run validate. |
+| C | Pending | Extend the existing review and recovery path. |
+| D | Pending | Confidence, mastery, knowledge map and planner. |
+| E | Pending | Language Lab and media and provider validation. |
+| F | Pending | npm run verify, sample review, performance and local checkpoint before V4. |
+
+### B verified locally
+
+Recovered all three unfinished generators and compiled versioned snapshots, five demand levels and reserved eligibility. Added audit, exposure and Studio modules, staging rebuild, benchmark input, backup checks and review exports. The final npm run content:rebuild, typecheck, 41 Vitest and dictionary validation passed. Lint, build and both Studio and benchmark Chrome tests passed before the last wording and stricter Quant overlap filter. Recheck at F. The bank has 14,702 screens, 15,422 slots, 13,838 mechanically eligible, 75 withheld and 351 reserved. All 40 forms and 260 paths validated. The 154-item export and subject audit notes remain pending human review. See EDUCATIONAL_QUALITY_REPORT.md. npm audit reported zero vulnerabilities. Next implement C against the saved bank, without regenerating unchanged content.

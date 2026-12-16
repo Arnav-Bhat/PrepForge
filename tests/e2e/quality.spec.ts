@@ -1,0 +1,37 @@
+import { test, expect } from '@playwright/test'
+test('studio persists reasons, blocks a held benchmark, hides keys and restores eligibility', async ({
+  page,
+}) => {
+  await page.goto('/content-packs')
+  await page.getByText(/Content Quality Studio/).click()
+  await page.getByLabel('Review status').selectOption('protected')
+  await expect(page.getByText(/Stimulus, choices and key are locked/)).toBeVisible()
+  const panel = page.locator('article')
+  const id = (await panel.locator('h2').innerText()).split(' · ')[0]
+  await page.getByLabel('Search', { exact: true }).fill(id)
+  await page.getByLabel('Decision').selectOption('hold')
+  await page.getByLabel('Reason', { exact: true }).fill('Check protected item')
+  await page.getByText('Record decision').click()
+  await expect(panel.getByText(/Local editorial hold/)).toBeVisible()
+  await page.goto('/mocks')
+  await expect(page.getByText(/Unavailable due to a quality hold/)).toHaveCount(1)
+  await page.goto('/studio')
+  await page.getByLabel('Search', { exact: true }).fill(id)
+  await expect(panel.getByText(/Check protected item/)).toBeVisible()
+  await page.getByLabel('Decision').selectOption('clear')
+  await page.getByLabel('Reason', { exact: true }).fill('Fixture check complete')
+  await page.getByText('Record decision').click()
+  await expect(panel.getByText(/Assessment eligible/)).toBeVisible()
+})
+test('practice benchmarks stay separate from simulator scores', async ({ page }) => {
+  await page.goto('/mocks')
+  await page.getByText('Compare an official practice result').click()
+  await page.getByLabel('Official practice score').fill('188')
+  await expect(page.getByText('Save benchmark')).toBeDisabled()
+  await page.getByLabel('Official practice score').fill('157')
+  await page.getByText('Save benchmark').click()
+  await expect(page.getByText(/Quant · 157/)).toBeVisible()
+  await page.reload()
+  await page.getByText('Compare an official practice result').click()
+  await expect(page.getByText(/Quant · 157/)).toBeVisible()
+})

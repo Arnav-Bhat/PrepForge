@@ -74,7 +74,8 @@ function Blanks({ q, v, set, locked }: InputProps) {
           {j < 10 && (
             <input
               disabled={locked}
-              aria-label={'Missing letters ' + (j + 1)}
+              placeholder={'·'.repeat(q.answer[j].length)}
+              aria-label={'Missing letters ' + (j + 1) + ' · ' + q.answer[j].length + ' letters'}
               className="suffix"
               spellCheck={false}
               autoCorrect="off"

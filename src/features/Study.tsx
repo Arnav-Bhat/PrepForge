@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
-import { type Result, day, label, spec, unique } from '../domain'
+import { type Result, day, label, unique } from '../domain'
 import { useProfile, useHistory, useStart, useBank, useCards, save, library } from '../store'
-import { daily, plan, summary, weakest, firsts, estimate, patterns, roundBand } from '../engine/study'
+import { daily, plan, summary, weakest, firsts, estimate, patterns } from '../engine/study'
 import { Head, Empty, Pick, pct } from '../ui'
 import { DailyBlocks } from './DailyBlocks'
 import { Weekly } from './Weekly'
@@ -148,45 +148,34 @@ function Planner() {
   )
 }
 export function Scores({ rows }: { rows: Result[] }) {
-  const p = useProfile(),
-    gre = p.exam === 'GRE',
-    sections = gre ? ['Quant', 'Verbal', 'Writing'] : ['Reading', 'Listening', 'Writing', 'Speaking'],
-    values = sections.map((s) => estimate(rows, p.exam, s))
-  const total = roundBand(values.flatMap((v) => (v ? [v.value] : []))),
-    idx = total ? total * 2 - 2 : 0
+  const profile = useProfile(),
+    exam = rows[0]?.q.exam || profile.exam
   return (
     <section className="panel stack">
-      <h2>PrepForge estimate · {p.exam}</h2>
-      {sections.map((x, i) => {
-        const v = values[i]
+      <h2>PrepForge estimate · {exam}</h2>
+      <p>Observed practice accuracy and approximate range</p>
+      {(exam === 'GRE'
+        ? ['Quant', 'Verbal', 'Writing']
+        : ['Reading', 'Listening', 'Writing', 'Speaking']
+      ).map((section) => {
+        const v = estimate(rows, exam, section)
         return (
-          <div key={x} className="row spread">
-            <b>{x}</b>
-            <p>
-              {v
-                ? (v.self ? 'Self-rating ' + v.value : v.low + '–' + v.high) + ' · ' + v.n + ' observations'
-                : 'Insufficient evidence'}
-            </p>
+          <div key={section} className="row spread">
+            <b>{section}</b>
+            <span>
+              {!v
+                ? 'Insufficient evidence'
+                : v.self
+                  ? 'Self-rating ' + v.value
+                  : v.value + '% · ' + v.low + '–' + v.high + '% · ' + v.n + ' observations'}
+            </span>
           </div>
         )
       })}
-      <b>
-        {gre && values[0] && values[1]
-          ? 'Combined ' + (values[0].low + values[1].low) + '–' + (values[0].high + values[1].high)
-          : total
-            ? 'Overall ' +
-              total +
-              ' · ' +
-              spec.cefr[idx] +
-              ' · legacy ' +
-              spec.legacy[idx] +
-              '–' +
-              ((spec.legacy[idx + 1] ?? 121) - 1)
-            : 'Combined estimate incomplete'}
-      </b>
       <small>
-        Exploratory ranges narrow with independent first attempts. Eight objective observations per section
-        are required. Personal ratings are subjective. No official calibration.
+        At least eight unaided first responses, one per stimulus. Ranges use Wilson’s formula. Reused
+        templates and adaptive selection limit interpretation. No ETS score conversion. Open responses require
+        self-review.
       </small>
     </section>
   )
@@ -440,7 +429,7 @@ function Collection() {
       [],
       [],
     ),
-    bank = library((s) => s.bank),
+    bank = useBank(),
     start = useStart()
   return (
     <>

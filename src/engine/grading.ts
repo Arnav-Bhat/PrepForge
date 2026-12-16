@@ -1,3 +1,4 @@
+import { ordinary } from './skills'
 import { allOptions, day, spec, strict, type Card, type Q, type Result, type Run } from '../domain'
 function rational(raw: string) {
   const x = raw.trim()
@@ -180,7 +181,7 @@ export function canBack(r: Run) {
 export function followUps(q: Q, bank: Q[], seen: Set<string>) {
   const a = bank
     .filter(
-      (x) => !x.protected && x.fingerprint !== q.fingerprint && x.exam === q.exam && x.section === q.section,
+      (x) => ordinary(x) && x.fingerprint !== q.fingerprint && x.exam === q.exam && x.section === q.section,
     )
     .sort((x, y) => Number(seen.has(x.id)) - Number(seen.has(y.id)))
   const out: Q[] = []

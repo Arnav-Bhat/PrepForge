@@ -23,7 +23,7 @@ roots|The square root symbol gives the nonnegative root. A square root of a squa
 expansion|Distribute each term across the second factor. The coefficient of x comes from two cross products.|The product of constants contributes only to the constant term.
 functions|A function turns one input into one output. In f(f(x)), complete the inner operation first.|Applying a function twice is different from doubling its result.
 sequences|In an arithmetic progression the nth value is a₁ + (n−1)d.|Draw the first three terms to see why n terms have n−1 gaps.
-absolute|Absolute value measures distance from zero. For positive b, the solutions to |x−a|=b lie symmetrically about a.|Retain both signs until you know which values meet the domain.
+absolute|Absolute value measures distance from zero. For positive b, the solutions to abs(x−a)=b lie symmetrically about a.|Retain both signs until you know which values meet the domain.
 translation|Write sentence fragments as units. Fixed cost + rate per km × km = total cost.|Choose the requested quantity as the variable and cancel units before solving.
 angles|Angles forming a straight line sum to 180 degrees. Represent each whole angle by its full expression.|Removing only the known angle may leave an extra constant with x.
 triangles|A triangle occupies half a parallelogram of the same base and perpendicular height.|The sloping side is rarely the height. Check for a right angle.
@@ -47,3 +47,17 @@ combinations|Unordered pairs count each pair once. Each pair is listed twice in 
 table|Read the title, units and time windows. For a total, add each disjoint category once.|Monthly totals can be added. Cumulative running totals cannot be added in the same way.
 change|Signed change is final value minus initial value. Check the direction on the time axis.|A decline must have a negative sign. A percent change also needs division by the original.
 multiples|A multiple has no remainder when divided by the specified integer. Test each option independently.|Stop only after checking every choice, including the last one.
+net_price|Each percentage applies to the amount at that stage. Recover the initial price by reversing the operations in order.|A fixed charge is removed by subtraction. A proportional charge requires division by its multiplier.
+mixture_weight|The total cost of a blend is the sum of the separate costs. At the target mean, the weighted deficits and surpluses balance.|Use the combined mass in the denominator and count any beans already in the bin.
+estimate|Keep one unit throughout the calculation, combine masses, then round the total to the requested precision.|Packaging is removed from every parcel. Loose samples are added only once.
+budget|Subtract fixed expenses, then divide by the cost of a complete purchase. A maximum count must be affordable.|The quotient may count packs. Convert back to individual items before answering.
+integer_points|A distance bound defines an interval centered at the given value. Test endpoint inclusion and any divisibility rule separately.|Zero is a multiple of every positive integer. Negative offsets can also be multiples.
+cancellation|Factor a difference of squares and keep the original domain after simplifying. Compare by studying the sign of the difference.|An excluded input remains excluded after cancellation. A leading minus changes the sign of the whole quotient.
+quadratic_comparison|Multiplying both sides by the same positive square clears a squared denominator. Compare the magnitudes of the remaining quantities.|For a range spanning zero the least magnitude can occur between the endpoints.
+polygon|Drawing diagonals from a vertex makes n−2 triangles in a convex polygon of n sides. Each contributes 180 degrees.|A diagonal cannot end at its starting vertex or either neighbor, so there are n−3 such diagonals.
+surface|List the rectangular faces that actually exist. Multiply each pair of side lengths, add the areas and apply any price per square unit.|An open box has a base and four side panels. The missing lid removes exactly one base area.
+mode|A unique mode occurs more often than each competing value. A median constraint concerns the positions after sorting.|A tie for highest frequency fails uniqueness. With an even count check both central positions.
+without_replacement|A draw changes the remaining counts. Count favorable and eligible pairs using the same ordering convention.|A condition can eliminate pairs from the denominator. Two different colors may be drawn in either order.
+percentile|Partition scores into strictly below, equal and strictly above. Their counts sum to the cohort size.|A tied score belongs to neither strict group. Convert between counts and percentages using the whole cohort.
+trend|Read the monthly counts in sequence. A signed change subtracts the earlier count. A growth factor divides by the earlier count.|Consecutive growth rates have different bases. A strict threshold requires moving past equality.
+order_target|Multiply the desired monthly mean by the number of months to find the required total, then subtract valid contributions.|A promotion can change the number of credits per order. Round a minimum feasible order count up.

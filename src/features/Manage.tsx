@@ -1,4 +1,4 @@
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
@@ -8,6 +8,7 @@ import { Head, Pick } from '../ui'
 import { backup, restore, download } from '../backup'
 import { DictionaryInstall } from './Words'
 import { AISettings } from './AI'
+import { eligible } from '../engine/skills'
 import { validateImports } from '../engine/quality'
 import { disclaimer } from '../App'
 function Storage() {
@@ -53,15 +54,15 @@ function Packs() {
     <>
       <Head title="Content packs" sub="Immutable local content and optional offline installations." />
       <section className="panel stack">
-        <h2>PrepForge 2.0.0</h2>
+        <h2>PrepForge 3.0.0</h2>
+        <Link to="/studio">Advanced · Content Quality Studio</Link>
         <p>
           {bank.length.toLocaleString()} screens · {bank.reduce((t, q) => t + q.slots, 0).toLocaleString()}{' '}
           response slots · {lessons.length} lessons · {forms.length} forms
         </p>
         <p>
-          {bank.filter((q) => q.protected).length} protected ·{' '}
-          {bank.filter((q) => q.status === 'skill').length} skill-only ·{' '}
-          {bank.filter((q) => q.status === 'machine').length} machine-validated · 0 independently
+          {bank.filter((q) => q.protected).length} protected · {bank.filter((q) => !eligible(q)).length}{' '}
+          skill-only · {bank.filter((q) => q.status === 'machine').length} machine-validated · 0 independently
           human-reviewed
         </p>
         <Storage />
@@ -128,12 +129,18 @@ function Preferences() {
   }
   async function apply(f: File) {
     try {
+      if (f.size > 400_000_000) throw Error('Backup exceeds local import budget')
       const data = JSON.parse(await f.text())
       if (replace) {
         if (!confirm('Replace local progress? A recovery copy will download first.')) return
         download('prepforge-recovery.json', await backup())
       }
-      const n = await restore(data, replace)
+      const n = await restore(
+        data,
+        replace,
+        library.getState().bank.filter((q) => q.status !== 'skill'),
+        library.getState().lessons,
+      )
       await load()
       say('Restored. Kept ' + n + ' existing records with matching IDs.')
     } catch {
