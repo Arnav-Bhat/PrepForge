@@ -1,0 +1,20 @@
+Why did the adviser contact you?|The adviser~asked~me~to~@|.|Use ask + object + to-infinitive.
+What did the office confirm?|The office~confirmed~that~we~must~@|.|Keep statement order after that.
+What have the organizers recommended?|They~have~recommended~that we~@|.|Use have with the past participle and a base verb in the recommendation.
+What is still unclear?|I~wonder~whether~we~should~@|.|Indirect questions use subject before modal.
+Ask your partner about the requirement.|Do~we~need~to~@|?|Use do before the subject and a base verb after it.
+Express a negative obligation.|We~are~not~required~to~@|.|Place not after the finite form of be.
+What happens if the room opens?|If the room opens,~we~will~be able~to~@|.|Start with the condition and use will in the result.
+Describe the people who received the message.|The students~who received the message~were~asked~to~@|.|The relative clause follows its antecedent and plural students takes were.
+What is the first step?|Our first task~is~to~@|.|An infinitive can name the task after is.
+How can you avoid extra work?|We~can~avoid~having~to~@|.|Avoid selects a gerund. Having takes a to-infinitive.
+What did you arrange?|We~made~a plan~to~@|.|Keep the determiner with the noun and follow plan with an infinitive.
+What might the committee decide?|The committee~may~decide~to~@|.|A modal selects the bare form decide.
+Report the instruction politely.|Would~you~please~@|?|Place the modal before the subject in a polite request.
+What was expected before the change?|We~had~been~expected~to~@|.|A past perfect passive uses had been and a participle.
+Describe the only remaining option.|The only remaining option~is~for us~to~@|.|Keep the subject of the infinitive after for.
+What should the new students know?|It~is~important~that new students~@|.|Use a formal anticipatory subject and a that clause.
+How certain is the instruction?|It~seems~likely~that we~will~@|.|A linking verb selects an adjective before the content clause.
+What did the assistant explain?|The assistant~explained~why~we~must~@|.|Use statement order in an embedded why clause.
+What are the organizers considering?|They~are~considering~whether~to~@|.|Whether introduces the infinitive complement.
+Ask for confirmation.|Could~you~confirm~that we~should~@|?|Invert the main clause and keep the embedded clause in statement order.

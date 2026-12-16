@@ -1,0 +1,7 @@
+# Mock construction and exposure
+
+The assembler chooses eligible whole groups, preferring low exposure, varied skills and target difficulty. It consumes finite quotas per task. Each branch has its own reserved items, preventing common and second-stage items from overlapping. An infeasible pool throws with its missing quota. This greedy approach can reject a pool that would require more extensive search.
+
+Run `npm run mocks:assemble -- --exam gre --n 20 --seed 20261216` then the same command with toefl. Run `npm run mocks:validate`. Tests inspect nine GRE route combinations and four TOEFL combinations per form. Form metadata contains all item IDs. The validator checks quotas, coherent group boundaries, configured counts and repeated fingerprints. The GRE simulator routes below 42% to lower, at 75% and above to upper, and otherwise to standard. TOEFL uses 60% as the dividing line. None are official cutoffs.
+
+The first two GRE forms and the first TOEFL form reserve exact IDs. The ordinary banks and worked examples exclude them. Fresh assembly favors unseen IDs and warns about prior use. Across all route branches, the final 40 generated forms have zero prior exact-ID overlap. Validation also enforces all four Quant areas, all three completion widths and ten different sentence construction families per relevant module. Template reuse and semantically related contexts can still help a learner recognize the answer. A completed retake has reduced evidentiary value.

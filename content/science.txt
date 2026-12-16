@@ -1,0 +1,41 @@
+desert plants|leaf temperature|a waxy surface reflects sunlight|compare coated and untreated leaves|water loss
+sleep and memory|recall accuracy|sleep helps stabilize new associations|compare recall after sleep and after wakefulness|prior knowledge
+coastal geology|shoreline retreat|waves dislodge loose sediment|survey exposed and sheltered beaches|sand supply
+urban acoustics|echo duration|hard surfaces reflect sound|test rooms with and without curtains|room volume
+medieval trade|coin diversity|ports connected distant markets|compare inland and harbor collections|excavation depth
+school attendance|absence rates|transport delays disrupt morning routines|compare bus routes with different schedules|distance from school
+renewable energy|panel output|shade reduces incoming light|test shaded and exposed panels|panel age
+group behavior|participation rates|smaller groups give members more time to speak|vary the number of participants|prior friendships
+supply chains|delivery time|extra transfers introduce delays|compare direct and indirect routes|shipment size
+ocean ecology|algal growth|nutrients support rapid cell division|vary nutrient levels in tanks|water temperature
+early printing|edition size|reusable type reduced production costs|compare accounts from different workshops|customer demand
+insect navigation|return time|landmarks guide insects home|remove a familiar visual marker|wind direction
+soil science|water retention|organic matter holds moisture|compare plots with different compost levels|soil texture
+public transport|passenger volume|frequent departures reduce waiting time|compare routes with different frequencies|ticket price
+music perception|pitch discrimination|practice improves sensitivity to sound|compare trained and novice listeners|hearing ability
+building design|indoor temperature|thick walls slow heat transfer|compare different wall thicknesses|window size
+literacy|reading speed|familiar patterns help readers recognize words|compare familiar and unfamiliar texts|font size
+river ecology|species diversity|vegetation provides shelter for young fish|compare planted and bare banks|stream depth
+economic history|market prices|transport links broaden competition|compare towns before and after rail service|harvest quality
+software design|task completion time|clear labels reduce search effort|test two menu designs|computer experience
+pollination|fruit yield|insects transfer pollen between flowers|cover some blossoms with nets|sun exposure
+language learning|vocabulary retention|spaced review strengthens retrieval|vary the interval between reviews|word familiarity
+glacier dynamics|ice movement|meltwater can reduce friction|compare wet and dry periods|slope angle
+retail behavior|purchase frequency|discounts encourage repeat visits|compare stores with different offers|neighborhood income
+archaeology|tool wear|repeated cutting leaves distinctive marks|compare excavated tools with experimental replicas|stone hardness
+
+forest succession|seedling density|fallen trees open gaps in the canopy|compare shaded and open plots|soil moisture
+community health|clinic attendance|shorter queues encourage return visits|compare appointment systems|distance to a clinic
+solar astronomy|sunspot visibility|atmospheric turbulence blurs fine detail|compare images from calm and turbulent periods|telescope resolution
+political history|newspaper circulation|expanded voting rights encourage political discussion|compare districts with different voting reforms|local literacy
+materials engineering|surface durability|a protective layer reduces abrasion|compare coated and uncoated samples|material thickness
+food chemistry|browning rate|oxygen exposure accelerates discoloration|seal some samples and expose others|fruit ripeness
+water conservation|household consumption|usage reports encourage conservation|compare monthly and weekly reports|family size
+learning psychology|attention span|brief breaks reduce mental fatigue|vary the length of rest periods|task difficulty
+migration studies|arrival dates|warmer weather triggers earlier migration|compare migration records from different years|food availability
+social networks|message reach|connections between groups carry news farther|compare isolated and interconnected networks|group size
+visual perception|recognition time|contrast helps observers separate edges|adjust the brightness of the background|viewing distance
+transport history|journey duration|standardized schedules reduce missed connections|compare timetables before and after standardization|track quality
+business management|employee turnover|mentoring increases job satisfaction|compare workplaces with different mentoring practices|salary level
+plant physiology|root growth|roots respond to uneven moisture|vary the location of the water supply|soil density
+architecture|daylight exposure|window orientation affects interior brightness|compare rooms facing different directions|nearby buildings

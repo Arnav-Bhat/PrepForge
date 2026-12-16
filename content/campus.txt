@@ -1,0 +1,41 @@
+archive visit|archivist|present a reader card|the manuscripts are fragile|request a digital copy|special collections desk
+chemistry workshop|lab supervisor|bring safety glasses|the experiment involves splashes|borrow protective equipment|science office
+choir audition|music director|prepare a short solo|the panel needs a voice sample|submit a recorded performance|concert hall
+financial aid interview|aid officer|upload an income statement|funds are allocated by need|arrange a confidential call|student finance office
+campus tour|guide|reserve a walking slot|the paths are narrow|join the virtual tour|visitor center
+exchange orientation|international adviser|confirm travel dates|the hosts need arrival information|attend an online briefing|international office
+book fair|bookseller|label donated books|items are sorted by subject|send a title list|library entrance
+cycling lesson|coach|check the brakes|the route includes steep hills|rent a serviced bicycle|sports pavilion
+photography exhibition|curator|submit a caption|visitors need context|record an audio guide|art gallery
+coding clinic|mentor|install the editor|the session starts with live coding|use a loan computer|computing center
+residence inspection|housing officer|clear the hallway|emergency exits must remain accessible|request storage space|residence desk
+careers panel|recruiter|submit a question|speakers need preparation time|send a follow-up email|careers center
+garden project|groundskeeper|bring gloves|the soil contains sharp stones|collect a spare pair|greenhouse
+language exchange|coordinator|complete a placement survey|partners need compatible levels|book a short interview|language center
+film screening|projectionist|download a ticket|seating is limited|join the waiting list|box office
+museum internship|educator|provide a reference|the role involves public contact|request a faculty introduction|museum lobby
+writing seminar|instructor|share a draft|partners will give feedback|use the sample essay|writing center
+swimming assessment|lifeguard|report any injuries|the instructor must adjust the exercises|arrange a private assessment|aquatics desk
+scholarship review|committee chair|verify enrollment|only current students qualify|request a registrar letter|awards office
+design competition|judge|remove identifying details|the judging is anonymous|resubmit a clean file|design studio
+recycling drive|volunteer leader|separate paper from glass|different trucks collect each material|use the sorting station|north courtyard
+student election|returning officer|check the voter register|each member may vote once|submit a correction form|student union
+geology excursion|field leader|wear sturdy boots|the trail crosses loose rocks|join a map exercise|earth science building
+theater rehearsal|stage manager|learn the opening scene|the director will test the lighting cues|watch a rehearsal video|drama studio
+nutrition class|dietitian|list food allergies|participants will taste the dishes|request a demonstration without tasting|teaching kitchen
+
+robotics demonstration|technician|charge the battery|the demonstration uses mobile equipment|borrow a power supply|engineering lab
+campus newspaper meeting|editor|draft a headline|the team is testing page layouts|review an existing story|newsroom
+astronomy evening|observatory director|turn off bright screens|eyes need time to adjust|use a red light|observatory entrance
+ceramics course|potter|bring a cotton apron|wet clay can stain clothing|borrow a studio coat|craft center
+sustainability forum|moderator|calculate household energy use|participants will compare consumption patterns|use the published example|environment office
+scholarship reception|host|confirm dietary preferences|the caterer is preparing individual meals|request a meal voucher|banquet hall
+mathematics contest|exam coordinator|register a team name|results are announced by team|enter as an individual|mathematics office
+trail cleanup|park ranger|carry a water bottle|the route has no drinking fountains|collect a sealed water pouch|ranger station
+research poster session|conference secretary|print a landscape poster|the boards are wider than they are tall|book an electronic display|conference desk
+career mentoring program|career adviser|choose a professional field|mentors are assigned by industry|attend a general session|alumni lounge
+bike repair class|mechanic|measure the wheel diameter|spare tubes come in different sizes|borrow a practice wheel|repair shed
+science podcast|producer|test the headset|the recording will be broadcast|use the recording booth|media center
+creative writing circle|facilitator|bring a short poem|each participant will read aloud|choose a published passage|poetry room
+wildlife survey|naturalist|pack binoculars|the birds must be observed from a distance|share a spotting scope|nature center
+graduate orientation|graduate dean|verify the course list|advisers will discuss prerequisites|schedule an advising appointment|graduate office

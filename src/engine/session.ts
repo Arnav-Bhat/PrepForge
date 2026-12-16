@@ -1,0 +1,218 @@
+import { db } from '../db'
+import { current, spec, strict, uid, type Run, type Q, type Result, type Form } from '../domain'
+import { canBack, diagnose, followUps, grade, hasAnswer, remaining, route, schedule } from './grading'
+export function create(
+  pool: Q[],
+  mode: Run['mode'],
+  title: string,
+  seconds = 0,
+  form?: Form,
+  order: string[] = [],
+  branch = 'standard',
+): Run {
+  if (!pool.length) throw Error('No matching items. Change the filters or allow repeats.')
+  const block = order[0] || title
+  const ids = form ? (form.blocks[block][branch] ?? form.blocks[block].base) : pool.map((q) => q.id)
+  if (!ids?.length || new Set(ids).size !== ids.length) throw Error('Incomplete or duplicate item selection')
+  const now = Date.now()
+  return {
+    id: uid(),
+    exam: pool[0].exam,
+    mode,
+    title,
+    pool,
+    form,
+    order,
+    block,
+    ids,
+    pos: 0,
+    started: now,
+    updated: now,
+    revision: 0,
+    seconds: form ? spec.modules[block].seconds : seconds,
+    deadline: 0,
+    paused: 0,
+    pauseTotal: 0,
+    entered: now,
+    time: {},
+    answers: {},
+    flags: [],
+    hints: {},
+    events: [],
+    audio: {},
+    audioEnd: 0,
+    notes: {},
+    completed: [],
+    route: {},
+    checked: [],
+    hidden: false,
+    state: form ? 'instructions' : 'active',
+    ...(!form
+      ? { deadline: seconds ? now + seconds * 1000 : 0, events: [{ at: now, q: ids[0], kind: 'presented' }] }
+      : {}),
+  }
+}
+export type Action =
+  | 'start'
+  | 'answer'
+  | 'mark'
+  | 'goto'
+  | 'hint'
+  | 'check'
+  | 'hide'
+  | 'pause'
+  | 'resume'
+  | 'submit'
+  | 'abandon'
+  | 'note'
+  | 'audio'
+  | 'played'
+  | 'failure'
+  | 'tick'
+  | 'skip'
+export async function update(
+  id: string,
+  revision: number,
+  action: Action,
+  value: string[] = [],
+  bank: Q[] = [],
+  now = Date.now(),
+) {
+  return db.transaction('rw', db.runs, db.attempts, db.cards, async () => {
+    const r = await db.runs.get(id)
+    if (!r || r.revision !== revision) throw Error('Another tab changed this session. Reload to continue.')
+    if (['completed', 'abandoned'].includes(r.state)) throw Error('This session is locked.')
+    const q = current(r),
+      key = q.id
+    if (now < r.updated - 1000 && strict(r) && r.deadline) now = r.deadline
+    now = Math.max(r.updated, now)
+    const record = (kind: string, v?: string[]) => r.events.push({ at: now, kind, q: r.ids[r.pos], value: v })
+    const expired = r.state === 'active' && remaining(r, now) === 0
+    if (expired) action = q.audio && r.audio[q.audio.id] === 'playing' ? 'failure' : 'submit'
+    if (r.state === 'active') {
+      r.time[key] = (r.time[key] || 0) + Math.max(0, Math.min(now, r.deadline || now) - r.entered)
+    }
+    const invalid = () => {
+      throw Error('This action is locked in the current section.')
+    }
+    if (action === 'abandon') r.state = 'abandoned'
+    else if (action === 'start' && r.state === 'instructions') {
+      r.state = 'active'
+      r.deadline = now + r.seconds * 1000
+      record('presented')
+    } else if (action === 'resume' && r.state === 'paused' && !strict(r)) {
+      const gap = now - r.paused
+      r.pauseTotal += gap
+      if (r.deadline) r.deadline += gap
+      r.paused = 0
+      r.state = 'active'
+    } else if (r.state !== 'active') invalid()
+    else if (action === 'answer') {
+      if (r.checked.includes(key) || (strict(r) && q.audio && r.audio[q.audio.id] !== 'done')) invalid()
+      record(hasAnswer(value) ? (hasAnswer(r.answers[key]) ? 'changed' : 'selected') : 'cleared', value)
+      r.answers[key] = value
+    } else if (action === 'note' && !strict(r)) r.notes[key] = value[0]
+    else if (action === 'pause' && !strict(r)) {
+      r.state = 'paused'
+      r.paused = now
+    } else if (action === 'mark' && canBack(r)) {
+      const marked = r.flags.includes(key)
+      record(marked ? 'unmarked' : 'marked')
+      r.flags = marked ? r.flags.filter((x) => x !== key) : [...r.flags, key]
+    } else if ((action === 'hint' || action === 'check') && ['daily', 'practice'].includes(r.mode)) {
+      record(action)
+      if (action === 'hint') r.hints[key] = (r.hints[key] || 0) + 1
+      else r.checked.push(key)
+    } else if (action === 'hide') r.hidden = !r.hidden
+    else if (action === 'failure') {
+      r.state = 'failure'
+      record('media failure')
+    } else if (action === 'audio' && q.audio) {
+      if (strict(r) && r.audio[q.audio.id]) invalid()
+      r.audio[q.audio.id] = 'playing'
+      record('audio started')
+    } else if (action === 'played' && q.audio) {
+      r.audio[q.audio.id] = 'done'
+      record('audio completed')
+      r.audioEnd =
+        now +
+        1000 *
+          (q.type === 'repeat'
+            ? spec.estimates.repeatSeconds[r.pos % 7]
+            : q.type === 'interview'
+              ? spec.estimates.interviewSeconds
+              : spec.estimates.listenSeconds)
+    } else if (action === 'goto') {
+      const pos = Number(value[0])
+      if (!r.ids[pos] || (!canBack(r) && pos !== r.pos + 1)) invalid()
+      record('navigation', value)
+      r.pos = pos
+      r.audioEnd = 0
+      record('presented')
+      if (strict(r) && current(r).audio && r.audio[current(r).audio!.id] === 'done')
+        r.audioEnd = now + 1000 * spec.estimates.listenSeconds
+    } else if (action === 'submit') {
+      record(expired ? 'timed out' : 'submitted')
+      const history = (await db.attempts.orderBy('at').reverse().limit(500).toArray()).reverse(),
+        seen = new Set((await db.attempts.orderBy('q.id').uniqueKeys()).map(String)),
+        prior = new Set(await db.attempts.orderBy('q.fingerprint').uniqueKeys())
+      let points = 0,
+        total = 0
+      for (const item of r.pool.filter((x) => r.ids.includes(x.id))) {
+        const k = item.id,
+          v = r.answers[k] || [],
+          seconds = (r.time[k] || 0) / 1000,
+          assisted = !!r.hints[k]
+        const g = grade(item, v),
+          changes = r.events
+            .filter((e) => e.q === k && e.value && ['selected', 'changed'].includes(e.kind))
+            .map((e) => e.value!)
+        const diagnosis = diagnose(item, v, seconds, history, changes.slice(0, -1), expired, assisted)
+        if (g.points < g.total || seconds > item.target) diagnosis.follow = followUps(item, bank, seen)
+        const result: Result = {
+          id: id + '/' + k,
+          session: id,
+          q: item,
+          at: now,
+          seconds,
+          assisted,
+          first: !prior.has(item.fingerprint),
+          value: v,
+          ...g,
+          flag: r.flags.includes(k),
+          diagnosis,
+          changed: changes.length > 1 ? g.points - grade(item, changes[0]).points : 0,
+          timeout: expired && !hasAnswer(v),
+        }
+        await db.attempts.add(result)
+        points += g.points
+        total += g.total
+        const cardId = 'mistake:' + k,
+          old = await db.cards.get(cardId)
+        if (g.total && (g.points < g.total || old))
+          await db.cards.put(
+            schedule(cardId, 'mistake', result.id, old, g.points < g.total ? 0 : assisted ? 1 : 2),
+          )
+      }
+      r.completed.push(r.block)
+      const next = r.order[r.completed.length]
+      if (next && r.form) {
+        if (r.block.endsWith(' I'))
+          r.route[spec.modules[r.block].section] = route(r.exam, points / Math.max(1, total))
+        r.block = next
+        const choices = r.form.blocks[next]
+        r.ids = choices.base ?? choices[r.route[spec.modules[next].section]]
+        if (!r.ids?.length) invalid()
+        r.pos = 0
+        r.seconds = spec.modules[next].seconds
+        r.deadline = 0
+        r.audioEnd = 0
+        r.state = 'instructions'
+      } else r.state = 'completed'
+    } else if (action !== 'tick') invalid()
+    r.entered = r.updated = now
+    r.revision++
+    await db.runs.put(r)
+    return r
+  })
+}

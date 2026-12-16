@@ -1,0 +1,7 @@
+dist
+node_modules
+.cache
+public/bank
+public/dictionary
+*.log
+package-lock.json

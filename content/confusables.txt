@@ -1,0 +1,10 @@
+tentative|The board will reconsider the date next week, so the timetable remains ___.|final|permanent|A tentative arrangement can change. A final one is settled.
+ambiguous|Two equally natural readings of the clause made its meaning ___.|explicit|unmistakable|Ambiguity permits multiple interpretations. Explicit wording states the intended meaning directly.
+accurate|Every reading matched the calibrated standard, so the instrument was ___.|inaccurate|unreliable|Accuracy concerns agreement with a standard. Precision alone concerns agreement among repeated measurements.
+objective|The review used only recorded observations and excluded personal preference. It was ___.|subjective|biased|Objectivity relies on observable evidence. Subjective judgments depend on a personal viewpoint.
+concise|The abstract captured all ten results in two short sentences. It was ___.|verbose|long-winded|Concision preserves information while using few words. A short but incomplete account may simply be cursory.
+impartial|The referee applied the same rule to both sides without favoritism. She was ___.|partisan|biased|An impartial judge favors neither side. A partisan supports a particular side.
+coherent|Every section supported one thesis and followed logically from the previous section. The paper was ___.|disjointed|incoherent|Coherence describes a logical relation between parts. Cohesion concerns the links that hold them together.
+reliable|The ferry arrived on time on all 150 trips, making it a particularly ___ service.|erratic|unpredictable|Reliability concerns dependability over time.
+rigorous|The audit allowed no deviation from the published standard, even for minor entries. It was ___.|lax|casual|Rigorous procedures insist on strict standards. A lax process permits deviations.
+significant|The reform permanently changed how every school was funded. Its effect was ___.|trivial|negligible|Here significant means important. Statistical significance requires a separate test.

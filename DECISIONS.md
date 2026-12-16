@@ -1,0 +1,2 @@
+# Design decisions
+Use local IndexedDB transactions as the source of truth. Sessions embed item snapshots. Immutable public data stays separate from learner records. Use a seeded generator with an independent witness check for Quant. Keep all timing and adaptation choices in exam_specs.json. A practice estimate cannot substitute for a calibrated score. Keep licensed lexical senses separate from original exam material.

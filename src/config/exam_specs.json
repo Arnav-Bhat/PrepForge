@@ -1,0 +1,175 @@
+{
+  "version": "2.0.0",
+  "gre": "2023-09-22",
+  "toefl": "2026-01-21",
+  "sources": [
+    "https://www.ets.org/gre/test-takers/general-test/prepare/test-structure.html",
+    "https://www.ets.org/toefl/test-takers/ibt/about/content.html",
+    "https://www.ets.org/pdfs/toefl/toefl-ibt-test-specifications-2026.pdf",
+    "https://www.ets.org/pdfs/toefl/toefl-ibt-teachers-resources-practice-test-1.pdf",
+    "https://www.ets.org/toefl/test-takers/ibt/scores/understand-scores.html"
+  ],
+  "order": {
+    "GRE": ["Issue", "Verbal I", "Quant I", "Verbal II", "Quant II"],
+    "TOEFL": [
+      "Reading I",
+      "Reading II",
+      "Listening I",
+      "Listening II",
+      "Build",
+      "Email",
+      "Discussion",
+      "Repeat",
+      "Interview"
+    ]
+  },
+  "modules": {
+    "Issue": {
+      "section": "Writing",
+      "slots": 1,
+      "seconds": 1800,
+      "types": ["issue"],
+      "back": true,
+      "calculator": false,
+      "replays": 0
+    },
+    "Verbal I": {
+      "section": "Verbal",
+      "slots": 12,
+      "seconds": 1080,
+      "types": ["completion", "equivalence", "comprehension"],
+      "back": true,
+      "calculator": false,
+      "replays": 0
+    },
+    "Verbal II": {
+      "section": "Verbal",
+      "slots": 15,
+      "seconds": 1380,
+      "types": ["completion", "equivalence", "comprehension"],
+      "back": true,
+      "calculator": false,
+      "replays": 0
+    },
+    "Quant I": {
+      "section": "Quant",
+      "slots": 12,
+      "seconds": 1260,
+      "types": ["comparison", "single", "multiple", "numeric", "fraction", "data"],
+      "back": true,
+      "calculator": true,
+      "replays": 0
+    },
+    "Quant II": {
+      "section": "Quant",
+      "slots": 15,
+      "seconds": 1560,
+      "types": ["comparison", "single", "multiple", "numeric", "fraction", "data"],
+      "back": true,
+      "calculator": true,
+      "replays": 0
+    },
+    "Reading I": {
+      "section": "Reading",
+      "slots": 30,
+      "seconds": 1140,
+      "types": ["words", "daily", "academic"],
+      "back": true,
+      "calculator": false,
+      "replays": 0
+    },
+    "Reading II": {
+      "section": "Reading",
+      "slots": 20,
+      "seconds": 540,
+      "types": ["words", "daily", "academic"],
+      "back": true,
+      "calculator": false,
+      "replays": 0
+    },
+    "Listening I": {
+      "section": "Listening",
+      "slots": 30,
+      "seconds": 1080,
+      "types": ["response", "conversation", "announcement", "talk"],
+      "back": false,
+      "calculator": false,
+      "replays": 0
+    },
+    "Listening II": {
+      "section": "Listening",
+      "slots": 17,
+      "seconds": 540,
+      "types": ["response", "conversation", "announcement", "talk"],
+      "back": false,
+      "calculator": false,
+      "replays": 0
+    },
+    "Build": {
+      "section": "Writing",
+      "slots": 10,
+      "seconds": 360,
+      "types": ["build_sentence"],
+      "back": true,
+      "calculator": false,
+      "replays": 0
+    },
+    "Email": {
+      "section": "Writing",
+      "slots": 1,
+      "seconds": 420,
+      "types": ["email"],
+      "back": true,
+      "calculator": false,
+      "replays": 0
+    },
+    "Discussion": {
+      "section": "Writing",
+      "slots": 1,
+      "seconds": 600,
+      "types": ["discussion"],
+      "back": true,
+      "calculator": false,
+      "replays": 0
+    },
+    "Repeat": {
+      "section": "Speaking",
+      "slots": 7,
+      "seconds": 180,
+      "types": ["repeat"],
+      "back": false,
+      "calculator": false,
+      "replays": 0
+    },
+    "Interview": {
+      "section": "Speaking",
+      "slots": 4,
+      "seconds": 300,
+      "types": ["interview"],
+      "back": false,
+      "calculator": false,
+      "replays": 0
+    }
+  },
+  "estimates": {
+    "greThresholds": [0.42, 0.75],
+    "toeflThreshold": 0.6,
+    "repeatSeconds": [8, 8, 10, 10, 10, 12, 12],
+    "interviewSeconds": 45,
+    "listenSeconds": 35,
+    "initial": 0,
+    "k": 0.24,
+    "bounds": [-3, 3],
+    "minimum": 8,
+    "repeatWeight": 0,
+    "assistWeight": 0,
+    "notes": "Simulator chooses module splits, per-item media windows, thresholds, equal objective slot weights and ability mapping. No experimental slots."
+  },
+  "ranges": {
+    "GRE": [130, 170],
+    "issue": [0, 6],
+    "TOEFL": [1, 6]
+  },
+  "cefr": ["A1", "A1", "A2", "A2", "B1", "B1", "B2", "B2", "C1", "C1", "C2"],
+  "legacy": [0, 12, 24, 34, 44, 58, 72, 86, 95, 107, 114]
+}

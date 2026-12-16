@@ -1,0 +1,40 @@
+@import 'tailwindcss' source(none);
+@source "./";
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/manrope/index.css';
+:root {
+  --bg: #f6f7fb;
+  --surface: #fff;
+  --ink: #191d35;
+  --dim: #606881;
+  --line: #e4e6ef;
+  --accent: #5943d6;
+  --soft: #f0edff;
+  --ok: #087a61;
+  --warn: #a4550d;
+  --bad: #b73549;
+  --ring: #8978ff;
+  --shadow: 0 2px 5px #24306304;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #10121d;
+  --surface: #191c2b;
+  --ink: #f2f3fd;
+  --dim: #b1b7cd;
+  --line: #30364e;
+  --accent: #b7abff;
+  --soft: #312c53;
+  --ok: #6cd8b3;
+  --warn: #f5be77;
+  --bad: #ff8a96;
+  --shadow: none;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    14px/1.55 'Inter Variable',
+    sans-serif;
+}

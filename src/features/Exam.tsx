@@ -1,0 +1,252 @@
+import { useEffect, useState, useRef } from 'react'
+import { useParams, Link, Navigate } from 'react-router-dom'
+import { Flag, Calculator as Calc, EyeOff, Eye, Pause } from 'lucide-react'
+import { db } from '../db'
+import { type Run, current, strict, label } from '../domain'
+import { update, type Action } from '../engine/session'
+import { remaining, canBack, hasAnswer } from '../engine/grading'
+import { library, warn } from '../store'
+import { Lookup } from './Lookup'
+import { Media } from './Media'
+import { Feedback } from './Review'
+import { Calculator, DataView, Inputs } from './Inputs'
+import { Empty, format } from '../ui'
+export default function Exam() {
+  const { sessionId = '' } = useParams(),
+    [r, set] = useState<Run>(),
+    [now, clock] = useState(Date.now()),
+    [grid, show] = useState(false),
+    [calc, toggle] = useState(false),
+    [missing, fail] = useState(false)
+  const [draft, change] = useState<Record<string, string[]>>({})
+  const revision = useRef(0),
+    queue = useRef(Promise.resolve()),
+    bank = library((s) => s.bank)
+  useEffect(() => {
+    db.runs
+      .get(sessionId)
+      .then((run) => {
+        if (run) {
+          revision.current = run.revision
+          set(run)
+        } else fail(true)
+      })
+      .catch(warn)
+    const t = setInterval(() => clock(Date.now()), 500)
+    return () => clearInterval(t)
+  }, [sessionId])
+  function act(action: Action, v: string[] = []) {
+    const at = Date.now()
+    queue.current = queue.current
+      .then(async () => {
+        const next = await update(sessionId, revision.current, action, v, bank, at)
+        revision.current = next.revision
+        set(next)
+      })
+      .catch(warn)
+    return queue.current
+  }
+  const left = r ? remaining(r, now) : Infinity
+  useEffect(() => {
+    if (r?.state === 'active' && left === 0) void act('submit')
+  }, [left, r?.state])
+  if (!r) return missing ? <Empty>Session not found.</Empty> : <p>Restoring session…</p>
+  if (r.state === 'completed') return <Navigate replace to={'/results/' + sessionId} />
+  if (r.state === 'abandoned' || r.state === 'failure')
+    return (
+      <Empty to="/practice">
+        Session stopped. A media interruption does not count as an academic error. Try untimed practice.
+      </Empty>
+    )
+  const q = current(r)
+  if (!q) return <Empty>Missing snapshot. Restore your backup from Settings.</Empty>
+  const id = q.id,
+    v = draft[id] ?? r.answers[id] ?? [],
+    exam = strict(r),
+    back = canBack(r),
+    tutor = ['daily', 'practice'].includes(r.mode),
+    checked = r.checked.includes(id),
+    count = r.ids.length,
+    unanswered = r.ids.filter((x) => !hasAnswer(r.answers[x])).length
+  const go = (p: number) => {
+    show(false)
+    toggle(false)
+    void act('goto', [String(p)])
+  }
+  const mediaLocked = exam && q.audio && (r.audio[q.audio.id] !== 'done' || q.interaction.kind === 'record')
+  const answer = (x: string[]) => {
+    change((old) => ({ ...old, [id]: x }))
+    void act('answer', x)
+  }
+  const abandon = (
+    <button
+      onClick={() => {
+        if (confirm('End this session without scoring the current section?')) void act('abandon')
+      }}
+    >
+      End session
+    </button>
+  )
+  if (r.state !== 'active')
+    return (
+      <div className="exam">
+        <section className="panel stack">
+          <small>{r.title}</small>
+          <h1>{r.state === 'paused' ? 'Paused' : r.block}</h1>
+          <p>
+            {count} screens · {r.seconds ? format(r.seconds) : 'Untimed'} ·{' '}
+            {back ? 'Review allowed within this block' : 'Forward only. Audio plays once.'}
+          </p>
+          <p>Submitted sections lock permanently. Timed assessments continue in background tabs.</p>
+          <div className="row">
+            <button className="primary" onClick={() => act(r.state === 'paused' ? 'resume' : 'start')}>
+              {r.state === 'paused' ? 'Resume' : 'Begin section'}
+            </button>
+            {abandon}
+          </div>
+        </section>
+      </div>
+    )
+  return (
+    <div className="exam stack">
+      <header className="row spread">
+        <div>
+          <small>{r.title}</small>
+          <h2>
+            {r.block} · {r.pos + 1} / {count}
+          </h2>
+        </div>
+        <div className="row">
+          {q.section === 'Quant' && (
+            <button onClick={() => toggle(!calc)}>
+              <Calc /> Calculator
+            </button>
+          )}
+          {!exam && (
+            <button onClick={() => act('pause')}>
+              <Pause /> Pause
+            </button>
+          )}
+          {r.deadline > 0 && (
+            <button aria-label="Toggle timer" onClick={() => act('hide')}>
+              {r.hidden ? (
+                <Eye />
+              ) : (
+                <>
+                  <EyeOff />
+                  {format(left / 1000)}
+                </>
+              )}
+            </button>
+          )}
+          {!exam && (
+            <Link to="/dashboard" onClick={() => act('pause')}>
+              Save & exit
+            </Link>
+          )}
+          {abandon}
+        </div>
+      </header>
+      <span className="sr-only" role="status">
+        {[300, 60, 10].includes(Math.ceil(left / 1000)) ? Math.ceil(left / 1000) + ' seconds remaining' : ''}
+      </span>
+      <progress aria-label="Question progress" value={r.pos + 1} max={count} />
+      {calc && q.section === 'Quant' && (
+        <Calculator
+          transfer={!checked && q.interaction.kind === 'numeric' ? (x) => answer([x]) : undefined}
+        />
+      )}
+      {grid && back && (
+        <div className="panel row">
+          {r.ids.map((x, i) => (
+            <button key={x} className={hasAnswer(r.answers[x]) ? 'selected' : ''} onClick={() => go(i)}>
+              {i + 1}
+              {r.flags.includes(x) ? ' ⚑' : ''}
+              {hasAnswer(r.answers[x]) ? ' ✓' : ''}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className={q.passage ? 'split' : ''}>
+        {q.passage && <article className="panel prose">{q.passage}</article>}
+        <section className="panel stack" key={q.id}>
+          <small>
+            {label(q.type)} · {exam ? q.section : label(q.skill)}
+          </small>
+          {q.audio && <Media run={r} act={act} now={now} />}
+          {!mediaLocked && (
+            <>
+              <DataView q={q} />
+              {q.type !== 'words' && <h2 className="prose">{q.stem}</h2>}
+              <Inputs q={q} v={v} locked={checked} exam={exam} set={answer} />
+            </>
+          )}
+          {tutor && (
+            <Lookup
+              onUse={() => {
+                void act('hint')
+                void act('pause')
+              }}
+            />
+          )}
+          {tutor && !checked && (
+            <div className="row">
+              <button onClick={() => act('hint')} disabled={r.hints[id] >= q.hints.length}>
+                Show hint {(r.hints[id] || 0) + 1}
+              </button>
+              <button onClick={() => act('check')} disabled={!hasAnswer(v)}>
+                Check answer
+              </button>
+              {q.hints.slice(0, r.hints[id] || 0).map((hint, i) => (
+                <p key={i}>{hint}</p>
+              ))}
+            </div>
+          )}
+          {checked && <Feedback q={q} v={v} />}
+          {!exam && (
+            <details>
+              <summary>Scratchpad & outline</summary>
+              <textarea
+                defaultValue={r.notes[id]}
+                aria-label="Scratchpad"
+                onChange={(e) => act('note', [e.target.value])}
+              />
+            </details>
+          )}
+        </section>
+      </div>
+      <footer className="row spread">
+        <div className="row">
+          {back && (
+            <>
+              <button disabled={r.pos === 0} onClick={() => go(r.pos - 1)}>
+                Previous
+              </button>
+              <button onClick={() => act('mark')}>
+                <Flag />
+                {r.flags.includes(id) ? 'Unmark' : 'Mark'}
+              </button>
+              <button onClick={() => show(!grid)}>Review · {unanswered} unanswered</button>
+            </>
+          )}
+        </div>
+        <div className="row">
+          {!mediaLocked && (back || r.pos === count - 1) && (
+            <button
+              onClick={() => {
+                if (confirm('Submit and lock this block? ' + unanswered + ' unanswered.')) void act('submit')
+              }}
+            >
+              Submit section
+            </button>
+          )}
+          {!mediaLocked && r.pos < count - 1 && (
+            <button className="primary" onClick={() => go(r.pos + 1)}>
+              Next
+            </button>
+          )}
+        </div>
+      </footer>
+    </div>
+  )
+}

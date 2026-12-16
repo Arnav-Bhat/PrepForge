@@ -1,0 +1,10 @@
+equipment repairs|move the session to another room|check the revised map|a room change|the room is booked for repairs
+a transit strike|offer remote attendance|request a video link|an online option|travel may be difficult
+unexpected demand|add a second group|select a time slot|a choice of sessions|the original group is full
+a scheduling conflict|postpone the meeting|confirm the new date|a later date|the host has another commitment
+a staff shortage|shorten the introduction|read the briefing in advance|a shorter introduction|fewer staff are available
+accessibility concerns|provide printed instructions|collect a large-print copy|accessible materials|the original text is hard to read
+a network upgrade|use paper registration|bring a signed form|paper enrollment|the online system is offline
+a budget reduction|waive the materials requirement|ask about shared supplies|shared equipment|individual kits cost too much
+a guest visit|include a discussion|prepare a question|a discussion period|a guest will attend
+new security rules|check identification|show a campus card|an identity check|access is restricted

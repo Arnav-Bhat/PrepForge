@@ -1,0 +1,9 @@
+# Scoring and diagnosis
+
+GRE multi-select, multi-blank and equivalence require the entire correct set. Fractions and finite decimal strings use integer cross products. Entries with zero denominators are rejected. Complete the Words awards one instructional point per restored suffix. Build a Sentence checks the entire stable token order. Open tasks have zero automatic points.
+
+Scoring uses P = 1 / (1 + exp(b − θ)). Starting at zero, update θ by 0.24 × (observed proportion − P), limited to ±3. Skip assisted and repeated items. The estimate uses a linear mapping of the bounded ability to 130–170 or 1–6 with an instructional margin of max(0.35, 3/√n). This is a heuristic range, not a statistically calibrated confidence interval. Ten blanks in one screen contribute one proportion to ability. The thresholds start at eight independent screens.
+
+Personal essay or speaking ratings are optional. The TOEFL writing display requires ten independent construction observations and ratings on both writing tasks. It displays the mean of the open ratings. The TOEFL overall display requires four section values, rounded to half steps with ties up. The official comparison table supplies the displayed legacy range. A self-rating carries substantial uncertainty.
+
+For a wrong answer, prioritize the selected trap, very short elapsed time, excessive time, a recorded correct-to-wrong change, five recent eligible attempts below half accuracy and finally a conservative possible misread. Omissions and slow correct responses are handled separately. Evidence can suggest a cause without establishing intent. Pattern counts use both relevant attempts and missed attempts as denominators. Follow-up prioritizes one easier and two same-level matches, then related material. Repeat transcript comparison uses token edit distance. It measures text agreement only.

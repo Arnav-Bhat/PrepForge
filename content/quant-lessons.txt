@@ -1,0 +1,49 @@
+percentages|A percentage is a count per hundred. Write r% of N as r × N / 100. The word “of” tells you which number is the base.|A requested part should be less than its base when the rate is below 100%.
+successive|A percentage change multiplies the current amount. Use N × (1 + p/100) × (1 − q/100).|Equal gains and losses leave a net loss because the second change acts on a larger base.
+reverse|The final amount already includes the change. Divide by the retained multiplier to recover the original.|Subtracting the same percentage from the final amount uses the wrong base.
+ratio|Parts count shares, not units. If A:B = m:n, then A = mT/(m+n) for total T.|The fraction m/n compares A with B, while m/(m+n) compares A with the total.
+discount|Track cost, marked price and selling price in separate columns. Profit is selling price minus cost.|A discount is a fraction of the marked price. Profit can be negative.
+interest|Simple interest adds the same amount every period. I = Prt with the rate expressed as a decimal.|Keep the principal separate if the question asks only for interest.
+compound|Reinvested interest becomes principal for the next period. The balance is P(1+r)ⁿ.|Match the rate and exponent to the same compounding period.
+weighted|A mean hides both a total and a count. Multiply each mean by its count to recover totals before pooling.|An average of averages gives equal weight to groups regardless of size.
+work|When two people contribute independently, add units per minute. Divide total work by this sum.|If given completion times, convert them to jobs per hour before adding.
+speed|Distance equals rate times elapsed time. Opposite travel adds speeds, while pursuit usually subtracts them.|Convert minutes to hours when speed is in km/h.
+mixtures|Track the amount of solute in each portion, then divide the combined solute by the total volume.|Only equal volumes permit an ordinary average of percentages.
+divisibility|The positive multiples of d are d, 2d, 3d and so on. Count up to N with floor(N/d).|For a strict upper bound, subtract one before dividing an integer endpoint.
+remainders|Write the dividend as dq + r where q is integral and 0 ≤ r < d.|Discarding one multiple may still leave a value greater than the divisor.
+factorization|Prime factorization counts how many times a prime divides a number. Exponents add in a product.|An odd factor contributes no powers of two regardless of size.
+gcd|Every common divisor of two numbers divides their difference. Repeated division with remainder finds the largest.|The smaller input need not divide the larger one.
+lcm|The smallest shared multiple contains each prime to the greater exponent. For two positive integers use ab / gcd(a,b).|Multiplying without removing shared factors overcounts.
+linear|An equation is a balance. Undo addition, then multiplication, on both sides.|Substitute your result into the original equation to catch a reversed sign.
+systems|Two linear constraints can determine two unknowns. Subtract equations with a matching coefficient to eliminate a variable.|The eliminated variable may be the one requested. Substitute back.
+quadratic|For x² − Sx + P = 0 the roots sum to S and multiply to P. Look for the factor pair satisfying both.|Check which root the question asks for.
+inequalities|Multiplication by a negative reverses order. A strict inequality excludes the boundary.|Test both the proposed smallest integer and the integer immediately below it.
+exponents|Repeated multiplication gives aᵐaⁿ = aᵐ⁺ⁿ. For division subtract the denominator exponent.|These rules require equal bases. They do not combine a sum of two powers.
+roots|The square root symbol gives the nonnegative root. A square root of a square is an absolute value.|Simplify individual radicals before subtracting.
+expansion|Distribute each term across the second factor. The coefficient of x comes from two cross products.|The product of constants contributes only to the constant term.
+functions|A function turns one input into one output. In f(f(x)), complete the inner operation first.|Applying a function twice is different from doubling its result.
+sequences|In an arithmetic progression the nth value is a₁ + (n−1)d.|Draw the first three terms to see why n terms have n−1 gaps.
+absolute|Absolute value measures distance from zero. For positive b, the solutions to |x−a|=b lie symmetrically about a.|Retain both signs until you know which values meet the domain.
+translation|Write sentence fragments as units. Fixed cost + rate per km × km = total cost.|Choose the requested quantity as the variable and cancel units before solving.
+angles|Angles forming a straight line sum to 180 degrees. Represent each whole angle by its full expression.|Removing only the known angle may leave an extra constant with x.
+triangles|A triangle occupies half a parallelogram of the same base and perpendicular height.|The sloping side is rarely the height. Check for a right angle.
+similarity|Corresponding lengths in similar shapes share a multiplier k. Areas use k².|Match the same dimension on each shape before setting a proportion.
+pythagoras|In a right triangle a² + b² = c² where c is opposite the right angle.|The longest side must exceed either leg and be shorter than their sum.
+circles|Subtract inner disk area from outer disk area. The ring area is π(R² − r²).|Squaring the difference of radii produces a different expression.
+perimeter|Half of a rectangle’s perimeter is length plus width. Area multiplies those dimensions.|Perimeter has linear units. Area has squared units.
+volume|A rectangular solid stacks identical layers. Multiply the area of one layer by the height.|Use one length unit for every edge before multiplying.
+coordinates|The midpoint lies halfway along each coordinate. Average the two x values and the two y values separately.|Do not mix a horizontal coordinate with a vertical one.
+slope|Slope is the change in y divided by the change in x. Subtract points in the same order.|A vertical line has undefined slope. A horizontal line has slope zero.
+distance|Horizontal and vertical separation are the legs of a right triangle. Square each change, add and take the square root.|Adding absolute changes measures grid travel rather than straight-line distance.
+comparison|A quantitative comparison asks whether a relation always holds. Simplify both sides equally, then test the allowed domain.|Two counterexamples can disprove a fixed relation. Several supporting cases alone cannot prove it.
+mean|Start from total = count × mean. Subtract known entries to recover a missing one.|The unknown could be negative even when all listed entries are positive.
+median|The median is the middle value after sorting. For even counts average the two central observations.|Position in the printed list is irrelevant.
+range|The range measures the distance between the maximum and minimum.|Subtract the minimum even if it is negative.
+spread|Standard deviation summarizes typical spread about the mean. Adding a constant shifts the center. Scaling changes the spread by the absolute multiplier.|Variance scales by the square of the multiplier, standard deviation by its absolute value.
+probability|With equally likely outcomes, probability is favorable count divided by total count.|Include every outcome in the denominator. Check that the result is between zero and one.
+conditional|A condition restricts the sample space. Count outcomes satisfying both events, then divide by the count satisfying the condition.|Check the order of the condition. P(A given B) can differ from P(B given A).
+permutations|An ordered pair assigns two distinct roles. For n people there are n choices, then n−1.|Swapping the roles changes the outcome.
+combinations|Unordered pairs count each pair once. Each pair is listed twice in n(n−1), so divide by two.|A committee of two has no designated order unless roles are specified.
+table|Read the title, units and time windows. For a total, add each disjoint category once.|Monthly totals can be added. Cumulative running totals cannot be added in the same way.
+change|Signed change is final value minus initial value. Check the direction on the time axis.|A decline must have a negative sign. A percent change also needs division by the original.
+multiples|A multiple has no remainder when divided by the specified integer. Test each option independently.|Stop only after checking every choice, including the last one.

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 285" fill="none"><defs><linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".32" stop-color="white"/></linearGradient><mask id="m"><path fill="url(#fade)" d="M0 0h680v285H0z"/></mask><path id="fir" d="M0 0l-5 14h2l-6 12h4l-8 14h11v6h4v-6h11L6 26h3L3 14h2Z"/><g id="grove"><use href="#fir" x="4" y="9"/><use href="#fir" transform="translate(22) scale(1.3)"/><use href="#fir" x="38" y="13"/><use href="#fir" transform="translate(54 -7) scale(1.5)"/></g></defs><g mask="url(#m)"><circle cx="494" cy="126" r="90" fill="#ffddae"/><circle cx="494" cy="126" r="71" fill="#ffbf88"/>
+<path d="M96 108h155q-6-11-29-10-22-28-57-4-27-11-45 9zM530 66h149l-39-6q-29-23-57-2-25-5-31 3zM274 56h80q-16-5-23-4-23-18-40 0z" fill="#fff" opacity=".78"/>
+<path d="M0 210l145-73 28 10 46-25 45 25 80-37 62 32 107-30 30 3 87-36 58 16v200H0Z" fill="#d4cffb"/>
+<path d="M10 235l183-75 60 16 64-31 32 5 123-62 34 28 31 15 96-29 59 14v172H10Z" fill="#aba3ee"/>
+<path d="M158 252l90-38 50-37 56-11 46-37 72-41-34 55-53 40 67-15 45-40 30 7 38 22 82 17 52 15v111H158Z" fill="#897ce0"/>
+<path d="M379 145l93-57 54 44-35-13-7 10-15-23-29 29 1-10-41 23 4-9Z" fill="#fbf8ff"/>
+<path d="M475 88V39" stroke="#4c408c" stroke-width="3"/><path d="M476 39q14-9 27 0t24-1l-5 11 5 9q-13 10-28 0-10-6-23 1z" fill="#f5764e"/>
+<path d="M43 260q79-80 157-62t128 6q92-46 154-43t120 6l95-37v156H43z" fill="#7465ce"/>
+<path d="M91 290q138-76 234-68t155-18q49-21 110-15l110 16v90Z" fill="#574bae"/>
+<path d="M467 111q-28 26-16 34 24 19-31 34t4 27q109 13-2 46-36 10-18 35h-91q-9-26 82-45 107-20 9-31-56-19 12-37 49-12 31-28-9-11 20-35Z" fill="#f8e7df"/>
+<g fill="#584cad"><use href="#grove" x="534" y="174"/><use href="#grove" transform="translate(592 135) scale(1.7)"/></g>
+<g fill="#403584"><path d="M422 286q80-30 143-53t139-52v106Z"/><use href="#grove" transform="translate(559 162) scale(1.8)"/><use href="#grove" transform="translate(610 113) scale(2.6)"/><use href="#grove" x="498" y="216"/><use href="#grove" x="200" y="232"/></g><path d="M320 85q8 0 11 5 4-5 11-5m-51-11q6 0 8 4 3-4 9-4m37 1q6 0 9 4 3-4 9-4" stroke="#55468d" stroke-width="2.5" stroke-linecap="round"/></g></svg>
