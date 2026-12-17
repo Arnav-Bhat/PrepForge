@@ -4,89 +4,106 @@ import { db } from '../db'
 import { day, label, type Result } from '../domain'
 import { ordinary } from '../engine/skills'
 import { planning, workshop } from '../engine/lab'
-import { useBank, useHistory, useStart } from '../store'
+import { useProfile, useBank, useHistory, useStart } from '../store'
 import { Head } from '../ui'
 import Grammar from './Grammar'
 export default function Lab() {
-  const start = useStart(),
+  const p = useProfile(),
+    start = useStart(),
     history = useHistory(),
     bank = useBank()
-  const previous = history.filter((x) => !x.total && ordinary(x.q)).reverse()
+  const previous = history.filter((x) => x.q.exam === p.exam && !x.total && ordinary(x.q)).reverse()
   const seen = new Set(history.map((a) => a.q.id))
   return (
     <>
       <Head title="Language lab" sub="Study a model, practise with support or respond independently.">
         <Link to="/review">All sessions</Link>
       </Head>
-      <div className="grid3">
+      <div className="row actions">
+        <Link to="/writing">Choose a writing prompt</Link>
+        {p.exam === 'TOEFL' && <Link to="/speaking">Choose a speaking prompt</Link>}
+        <Link to="/sectional">Strict timed assessment</Link>
+      </div>
+      {p.exam === 'TOEFL' && <Grammar />}
+      <div className="stack">
         {Object.entries(planning).map(([type, steps]) => {
-          const pool = bank.filter((q) => q.type === type && !q.quality?.demonstration)
+          const pool = bank.filter((q) => q.exam === p.exam && q.type === type && !q.quality?.demonstration)
           const q = pool.find((x) => !seen.has(x.id)) || pool[0]
           if (!q) return null
           return (
-            <article className="panel stack" key={type}>
-              <small>
-                {q.exam} · {q.section} · {q.target} s practice target
-              </small>
-              <h2>
-                {
-                  (
-                    {
-                      issue: 'Analyze an Issue',
-                      email: 'Write an Email',
-                      discussion: 'Academic Discussion',
-                      repeat: 'Listen and Repeat',
-                      interview: 'Take an Interview',
-                    } as Record<string, string>
-                  )[type]
-                }
-              </h2>
-              <ol>
-                {steps.map((x) => (
-                  <li key={x}>{x}</li>
-                ))}
-              </ol>
-              <div className="row">
-                <Link to={'/learn/' + q.lesson}>Learn</Link>
-                <button onClick={() => start([q])}>Guided</button>
-                <button onClick={() => start([q], 'quiz', 'Independent ' + type)}>Independent</button>
-                <button
-                  className="primary"
-                  onClick={() => start([q], 'quiz', 'Timed ' + type, q.audio ? 0 : q.target)}
-                >
-                  Timed practice
-                </button>
-              </div>
-              {q.audio && (
+            <details className="panel" key={type} open={p.exam === 'GRE'}>
+              <summary>
                 <small>
-                  Recordings have a response limit in every mode. Use a timed section for one-play rules.
+                  {q.exam} · {q.section} ·{' '}
+                  {q.target >= 60 ? Math.round(q.target / 60) + ' min' : q.target + ' s'} practice target ·
                 </small>
-              )}
-            </article>
+                <strong>
+                  {
+                    (
+                      {
+                        issue: 'Analyze an Issue',
+                        email: 'Write an Email',
+                        discussion: 'Academic Discussion',
+                        repeat: 'Listen and Repeat',
+                        interview: 'Take an Interview',
+                      } as Record<string, string>
+                    )[type]
+                  }
+                </strong>
+              </summary>
+              <div className="stack">
+                <ol>
+                  {steps.map((x) => (
+                    <li key={x}>{x}</li>
+                  ))}
+                </ol>
+                <div className="row">
+                  <Link to={'/learn/' + q.lesson}>Learn</Link>
+                  <button onClick={() => start([q])}>Guided</button>
+                  <button onClick={() => start([q], 'quiz', 'Independent ' + type)}>Independent</button>
+                  <button
+                    className="primary"
+                    onClick={() => start([q], 'quiz', 'Timed ' + type, q.audio ? 0 : q.target)}
+                  >
+                    Timed practice
+                  </button>
+                </div>
+                {q.audio && (
+                  <small>
+                    Recordings have a response limit in every mode. Use a timed section for one-play rules.
+                  </small>
+                )}
+              </div>
+            </details>
           )
         })}
       </div>
-      <div className="row">
-        <Link to="/writing">Choose a writing prompt</Link>
-        <Link to="/speaking">Choose a speaking prompt</Link>
-        <Link to="/sectional">Strict timed assessment</Link>
-      </div>
-      <details className="panel">
-        <summary>Email workshop · five additional situations</summary>
-        {workshop.map((q) => (
-          <div className="line" key={q.id}>
-            <p>{q.stem.split('\n')[1]}</p>
-            <button onClick={() => start([q], 'practice', 'Email workshop')}>{q.stem.split('\n')[0]}</button>
-          </div>
-        ))}
-      </details>
-      <Grammar />
+      {p.exam === 'TOEFL' && (
+        <details className="panel">
+          <summary>Email workshop · five additional situations</summary>
+          {workshop.map((q) => (
+            <div className="line" key={q.id}>
+              <p>{q.stem.split('\n')[1]}</p>
+              <button onClick={() => start([q], 'practice', 'Email workshop')}>
+                {q.stem.split('\n')[0]}
+              </button>
+            </div>
+          ))}
+        </details>
+      )}
       <section className="panel stack">
         <h2>Review and revise</h2>
         {!previous.length && <p>Submit a response to compare drafts or revisit your recording here.</p>}
         {previous.slice(0, 25).map((x) => (
           <Link key={x.id} to={'/results/' + x.session + '?item=' + encodeURIComponent(x.q.id)}>
-            {day(0, new Date(x.at))} · {label(x.q.type)} · {(x.q.audio?.turns[0] || x.q.stem).slice(0, 80)}
+            <span>
+              <small>
+                {day(0, new Date(x.at))} · {label(x.q.type)} ·{' '}
+                {x.self === undefined ? 'Unassessed' : 'Self-rating ' + x.self}
+              </small>
+              <br />
+              {x.q.audio?.turns[0] || x.q.stem}
+            </span>
           </Link>
         ))}
       </section>

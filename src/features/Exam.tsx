@@ -291,12 +291,29 @@ export default function Exam() {
       <div className={q.passage ? 'split' : ''}>
         {q.passage && (
           <article aria-label="Reading passage" className="panel prose">
-            {q.passage}
+            {q.interaction.kind === 'sentence' &&
+            q.interaction.options.every((o) => q.passage!.includes(o.text))
+              ? q.interaction.options
+                  .slice()
+                  .sort((a, b) => q.passage!.indexOf(a.text) - q.passage!.indexOf(b.text))
+                  .map((o) => (
+                    <span key={o.id}>
+                      <button
+                        className="passageSentence"
+                        aria-pressed={v[0] === o.id}
+                        disabled={checked}
+                        onClick={() => answer([o.id])}
+                      >
+                        {o.text}
+                      </button>{' '}
+                    </span>
+                  ))
+              : q.passage}
           </article>
         )}
         <section className="panel stack" key={q.id}>
           <small>
-            {label(q.type)} · {exam ? q.section : label(q.skill)}
+            {q.type === 'words' ? 'Complete the Words' : label(q.type)} · {exam ? q.section : label(q.skill)}
           </small>
           {!exam && r.coaching?.kind === 'remediation' && !r.coaching.recovery && (
             <p className="well">{stepName(r.pos, q)}</p>
@@ -354,7 +371,7 @@ export default function Exam() {
                     ? 'Reveal full solution'
                     : 'Show hint ' + ((r.hints[id] || 0) + 1)}
               </button>
-              <button onClick={() => act('check')} disabled={!hasAnswer(v)}>
+              <button className="primary" onClick={() => act('check')} disabled={!hasAnswer(v)}>
                 Check answer
               </button>
               {cues.slice(0, r.hints[id] || 0).map((hint, i) => (
@@ -402,6 +419,7 @@ export default function Exam() {
         <div className="row">
           {!busy && !mediaLocked && (back || r.pos === count - 1) && (
             <button
+              className={r.pos === count - 1 ? 'primary' : ''}
               onClick={() => {
                 if (
                   confirm(

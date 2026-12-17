@@ -165,8 +165,8 @@ export default function Notebook() {
         >
           Export notes only
         </button>
-        <button disabled={!selected.length} onClick={() => start(selected)}>
-          Retry selection ({selected.length})
+        <button className="primary" disabled={!selected.length} onClick={() => start(selected.slice(0, 10))}>
+          Retry selection ({Math.min(10, selected.length)})
         </button>
       </Head>
       {!entries.length ? (
@@ -188,7 +188,7 @@ export default function Notebook() {
               </button>
             </div>
             <div className="grid3">
-              {Object.keys(entries[0].fields).map((name) => (
+              {['Exam', 'Signal', 'Revision'].map((name) => (
                 <Pick
                   key={name}
                   name={name}
@@ -202,9 +202,29 @@ export default function Notebook() {
                 />
               ))}
             </div>
+            <details>
+              <summary>More filters · topic, diagnosis and recovery</summary>
+              <div className="grid3">
+                {Object.keys(entries[0].fields)
+                  .filter((k) => !['Exam', 'Signal', 'Revision'].includes(k))
+                  .map((name) => (
+                    <Pick
+                      key={name}
+                      name={name}
+                      any="All"
+                      value={filters[name] || ''}
+                      options={unique(entries.flatMap((e) => e.fields[name])).sort()}
+                      set={(value) => {
+                        setFilters({ ...filters, [name]: value })
+                        setLimit(20)
+                      }}
+                    />
+                  ))}
+              </div>
+            </details>
             <small>
-              Export includes only your written notes and the matching question IDs. Revision dates apply to
-              all attempts on that question.
+              Retry uses the first ten matching available questions. Export includes only your written notes
+              and the matching question IDs. Revision dates apply to all attempts on that question.
             </small>
             {recurring.length > 0 && (
               <details>

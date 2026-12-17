@@ -158,10 +158,12 @@ function Shell() {
               open={
                 small ||
                 items.some(([to]) => to === activeRoute) ||
-                localStorage.getItem('nav-' + name) !== 'closed'
+                (localStorage.getItem('nav-' + name) ?? (window.innerHeight >= 940 ? 'open' : 'closed')) ===
+                  'open'
               }
               onToggle={(e) => {
-                if (!small) localStorage.setItem('nav-' + name, e.currentTarget.open ? 'open' : 'closed')
+                if (!small && !items.some(([to]) => to === activeRoute))
+                  localStorage.setItem('nav-' + name, e.currentTarget.open ? 'open' : 'closed')
               }}
             >
               <summary>{name}</summary>

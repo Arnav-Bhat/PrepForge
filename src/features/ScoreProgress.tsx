@@ -179,15 +179,32 @@ export function ScoreProgress({
       ? [main, ...sections(exam)]
       : Object.keys({ ...current?.scores, ...current?.missing })
   if (session && !current) return null
+  if (!sittings.length)
+    return (
+      <section className="panel row spread">
+        <div>
+          <h2>Estimated practice score · {exam}</h2>
+          <p>
+            Complete an unseen timed module to establish a baseline. A total needs one sufficiently covered
+            mock{exam === 'TOEFL' ? ' with all speaking and writing responses rated' : ''}.
+          </p>
+        </div>
+        <Link className="button" to="/sectional">
+          Take a timed section
+        </Link>
+      </section>
+    )
   return (
     <section className="panel stack">
       <div className="row spread">
         <h2>Estimated practice score · {exam}</h2>
         <small>{scope} · Provisional estimate</small>
       </div>
-      {measures.map((name) => (
-        <Measure key={name} {...{ sittings, name, scope, current, exam }} />
-      ))}
+      {!current && !sittings.some((s) => s.scope === scope) ? (
+        <p>No full mock yet. Open the timed module below to review section evidence.</p>
+      ) : (
+        measures.map((name) => <Measure key={name} {...{ sittings, name, scope, current, exam }} />)
+      )}
       {!session &&
         Array.from(new Set(all.filter((s) => s.scope !== 'Full mock').map((s) => s.scope))).map((block) => (
           <details key={block}>

@@ -8,6 +8,9 @@ function Choices({ q, v, set, locked }: InputProps) {
   const multi = i.kind === 'multi'
   return (
     <div className="stack">
+      {i.kind === 'sentence' && (
+        <small>Choose a sentence in the passage or select the matching option below.</small>
+      )}
       {multi && <small>{q.type === 'equivalence' ? 'Choose exactly two' : 'Select all that apply'}</small>}
       {i.options.map((o, j) => (
         <label className={'choice ' + (v.includes(o.id) ? 'selected' : '')} key={o.id}>

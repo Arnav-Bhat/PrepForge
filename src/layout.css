@@ -1287,3 +1287,28 @@ details.topic-list > summary {
     }
   }
 }
+
+.builder .extras {order:5}
+.builder .launch {border-top:1px solid var(--line);padding-top:14px}
+.builder .launch p {font-size:14px}
+.builder .timing{align-items:center;gap:24px}
+.builder .timing label:not(.row){display:flex;gap:12px;align-items:center}
+.builder .timing input[type=number]{width:88px;margin-top:0}
+.builder>.row:empty{display:none}
+.builder label:has(select){min-width:0}
+[data-page=lab] summary strong{margin-left:10px;font-size:17px}
+[data-page=sectional] .panel>label{max-width:440px}
+[data-page=practice] .stack.builder,[data-page=quiz] .stack.builder {gap:14px}
+@media(max-height:780px) and (min-width:901px){
+main,.exam{padding-top:18px;gap:14px}
+.builder.stack{gap:12px}
+nav summary {padding-block:10px}
+.top,.brand{min-height:58px;height:58px}
+}
+@media(max-width:700px){
+.builder .launch{order:-1;border-top:0;padding:0}
+.builder .timing{gap:8px}
+}
+
+button.passageSentence{font:inherit;color:inherit;text-align:left;display:inline;padding:2px 0;min-height:auto;border:0;border-radius:3px;background:transparent}
+button.passageSentence:is(:hover,[aria-pressed=true]){background:var(--soft);color:var(--accent);text-decoration:underline}

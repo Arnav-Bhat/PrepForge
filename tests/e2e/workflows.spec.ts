@@ -1,7 +1,11 @@
 import { test, expect, type Page } from '@playwright/test'
 import fs from 'node:fs'
 const navigate = async (page: Page, name: string) => {
-  await page.locator('aside').getByText(name, { exact: true }).click()
+  const item = page.locator('aside').getByText(name, { exact: true })
+  await item.waitFor({ state: 'attached' })
+  const closed = page.locator('aside details:not([open])').filter({ hasText: name })
+  if (await closed.count()) await closed.locator('summary').click()
+  await item.click()
 }
 async function open(page: Page, path: string, toefl = false) {
   page.on('dialog', (d) => d.accept())

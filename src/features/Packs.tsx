@@ -84,16 +84,20 @@ export function Packs() {
       <Head title="Content packs" sub="Immutable local content and optional offline installations." />
       <section className="panel stack">
         <h2>PrepForge 1.1.0 · content {spec.version}</h2>
-        <Link to="/studio">Advanced · Content Quality Studio</Link>
-        <p>
-          {bank.length.toLocaleString()} screens · {bank.reduce((t, q) => t + q.slots, 0).toLocaleString()}{' '}
-          response slots · {lessons.length} lessons · {forms.length} forms
-        </p>
-        <p>
-          {bank.filter((q) => q.protected).length} protected · {bank.filter((q) => !eligible(q)).length}{' '}
-          skill-only · {bank.filter((q) => q.status === 'machine').length} machine-validated · 0 independently
-          human-reviewed
-        </p>
+        <details>
+          <summary>Advanced · content coverage and review</summary>
+          <Link to="/studio">Content Quality Studio</Link>
+          <p>
+            {bank.length.toLocaleString()} screens · {bank.reduce((t, q) => t + q.slots, 0).toLocaleString()}{' '}
+            response slots · {lessons.length} lessons · {forms.length} forms
+          </p>
+          <p>
+            {bank.filter((q) => q.protected).length} protected · {bank.filter((q) => !eligible(q)).length}{' '}
+            skill-only · {bank.filter((q) => q.status === 'machine').length} machine-validated · 0
+            independently human-reviewed
+          </p>
+        </details>
+        <h3>Offline status</h3>
         <Storage />
         <p>
           Shell and exam cache ·{' '}
@@ -121,6 +125,7 @@ export function Packs() {
             Check for waiting update
           </button>
         )}
+        <h3>Personal practice packs</h3>
         <p>
           Use original or licensed JSON up to 20 MB. Imports remain practice-only. Review source claims and
           answers in the studio.

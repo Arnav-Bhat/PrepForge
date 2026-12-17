@@ -1,5 +1,5 @@
 import { useLocation, Link } from 'react-router-dom'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
 import { defaults, day, type Profile } from '../domain'
@@ -14,6 +14,10 @@ import { AISettings } from './AI'
 import { MicCheck, Recording } from './Media'
 import { label } from '../domain'
 function Preferences() {
+  const locationHash = useLocation().hash
+  useEffect(() => {
+    if (locationHash === '#devices') document.getElementById('devices')?.scrollIntoView()
+  }, [locationHash])
   const p = useProfile(),
     runs = useLiveQuery(() => db.runs.toArray(), [], []),
     [tested, ready] = useState(false),

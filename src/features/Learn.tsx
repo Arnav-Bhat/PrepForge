@@ -45,6 +45,10 @@ export default function Learn() {
           .toLowerCase()
           .includes(text.trim().toLowerCase()),
     )
+    const recommended =
+      matches.find((x) => levels.get(x.id)?.overdue) ||
+      matches.find((x) => views.includes('view:' + x.id)) ||
+      matches[0]
     return (
       <>
         <Head
@@ -120,20 +124,41 @@ export default function Learn() {
             Clear search and filters
           </button>
         )}
-        <div className="grid3">
-          {matches.map((x) => {
-            const level = levels.get(x.id)
-            return (
-              <Link key={x.id} className="panel block" to={'/learn/' + x.id}>
-                <small>
-                  {list.indexOf(x) + 1} · {x.section} / {x.duration} min
-                </small>
-                <h3>{x.title}</h3>
-                <p>{level?.state ?? (views.includes('view:' + x.id) ? 'Viewed' : 'Start lesson')}</p>
-              </Link>
-            )
-          })}
-        </div>
+        {recommended && (
+          <section className="panel row spread">
+            <div>
+              <small>
+                {views.filter((id) => list.some((l) => 'view:' + l.id === id)).length} of {list.length}{' '}
+                lessons opened
+              </small>
+              <h2>{recommended.title}</h2>
+            </div>
+            <Link className="primary" to={'/learn/' + recommended.id}>
+              {views.includes('view:' + recommended.id) ? 'Continue lesson' : 'Open lesson'}
+            </Link>
+          </section>
+        )}
+        {unique(matches.map((x) => x.section)).map((group, i) => (
+          <details key={group} className="panel topic-list" open={!!text || !!section || i === 0}>
+            <summary>
+              {group} · {matches.filter((l) => l.section === group).length} lessons
+            </summary>
+            {matches
+              .filter((l) => l.section === group)
+              .map((x) => {
+                const level = levels.get(x.id)
+                return (
+                  <Link key={x.id} className="panel block" to={'/learn/' + x.id}>
+                    <small>
+                      {list.indexOf(x) + 1} · {x.section} / {x.duration} min
+                    </small>
+                    <h3>{x.title}</h3>
+                    <p>{level?.state ?? (views.includes('view:' + x.id) ? 'Viewed' : 'Start lesson')}</p>
+                  </Link>
+                )
+              })}
+          </details>
+        ))}
       </>
     )
   }

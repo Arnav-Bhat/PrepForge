@@ -278,22 +278,47 @@ function Assessment({ result: a }: { result: Result }) {
   )
 }
 export function History() {
-  const runs = useRuns()
+  const [scope, choose] = useState('All'),
+    runs = useRuns().filter((r) => scope === 'All' || r.exam === scope),
+    history = useHistory()
   return (
     <>
-      <Head title="Review history" />
+      <Head title="Review history" sub="Sessions for the current learner across both exams." />
+      <div className="row">
+        {['All', 'GRE', 'TOEFL'].map((k) => (
+          <button className={k === scope ? 'selected' : ''} key={k} onClick={() => choose(k)}>
+            {k}
+          </button>
+        ))}
+      </div>
       <section className="panel stack">
         {runs.length ? (
-          runs.map((r) => (
-            <Link
-              className="row spread line"
-              key={r.id}
-              to={(r.state === 'completed' ? '/results/' : '/exam/') + r.id}
-            >
-              {r.title} · {label(r.state)}
-              <small>{new Date(r.updated).toLocaleString()}</small>
-            </Link>
-          ))
+          runs.map((r) => {
+            const rows = history.filter((a) => a.session === r.id && a.total),
+              total = rows.reduce((s, x) => s + x.total, 0)
+            const name =
+              r.exam + ' · ' + Array.from(new Set(r.pool.map((q) => q.section))).join(' / ') + ' · ' + r.title
+            if (r.state === 'failure' || r.state === 'abandoned')
+              return (
+                <div className="line" key={r.id}>
+                  {name} · {r.state === 'failure' ? 'Device interruption' : 'Ended early'} ·{' '}
+                  {new Date(r.updated).toLocaleString()}
+                </div>
+              )
+            return (
+              <Link
+                className="row spread line"
+                key={r.id}
+                to={(r.state === 'completed' ? '/results/' : '/exam/') + r.id}
+              >
+                {name} · {label(r.state)}{' '}
+                {total && r.state === 'completed'
+                  ? rows.reduce((s, x) => s + x.points, 0) + ' / ' + total + ' points'
+                  : ''}
+                <small>{new Date(r.updated).toLocaleString()}</small>
+              </Link>
+            )
+          })
         ) : (
           <Empty>Your submitted sessions will appear here.</Empty>
         )}

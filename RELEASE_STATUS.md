@@ -51,4 +51,6 @@ Offline score estimates, comparison intervals and history integrated. Typecheck 
 
 Shell, settings, shared voice lifecycle, temporary microphone sample, partial-answer tracking and contextual feedback updated. Typecheck, lint and 24 engine, tutor and media tests passed. Physical sound unconfirmed.
 
-NEXT ACTION · consolidate study pages, confirm across student journeys, then build and verify native and browser packages.
+Consolidated study pages and responsive controls. Production lint and build passed. Exercised all GRE interaction families and TOEFL reading and listening variants, corrected three test selectors/fixtures and reran those journeys successfully. Inspected offline browser captures. Headed Chrome used five available local English voices and reached the sound confirmation dialog with automatic selection. Human confirmation remains open.
+
+NEXT ACTION · Full regression, packaging, native restart and web extraction. Tauri compiled the GUI. Its NSIS downloader timed out, then Windows blocked the optional nsis-tauri-utils archive. Leave protections intact and build a plain NSIS current-user package without that plugin.

@@ -28,6 +28,9 @@ export default function Knowledge() {
         .toLowerCase()
         .includes(search.toLowerCase()),
   )
+  const next = matches
+    .slice()
+    .sort((a, b) => (levels.get(a.id)?.index ?? 1) - (levels.get(b.id)?.index ?? 1))[0]
   try {
     checkGraph(
       lessons.map((x) => x.id),
@@ -62,6 +65,17 @@ export default function Knowledge() {
           <input type="search" value={search} onChange={(e) => find(e.target.value)} />
         </label>
       </div>
+      {next && (
+        <section className="panel row spread">
+          <div>
+            <small>{levels.has(next.id) ? 'Build this skill' : 'Start with a diagnostic'}</small>
+            <h2>{next.title}</h2>
+          </div>
+          <Link className="primary" to={'/tutor/' + next.id}>
+            Open tutor
+          </Link>
+        </section>
+      )}
       <details className="panel">
         <summary>How to read this map</summary>
         <p>
@@ -73,10 +87,12 @@ export default function Knowledge() {
         </p>
       </details>
       {!matches.length && <p>No topics match. Clear a filter or switch exam.</p>}
-      {unique(matches.map((l) => l.section)).map((section) => (
-        <section key={section}>
-          <h2>{section}</h2>
-          <div className="grid3">
+      {unique(matches.map((l) => l.section)).map((section, i) => (
+        <details key={section} className="panel" open={!!search || !!filter || !!focus || i === 0}>
+          <summary>
+            {section} · {matches.filter((l) => l.section === section).length} skills
+          </summary>
+          <div className="topic-list">
             {matches
               .filter((l) => l.section === section)
               .map((l) => {
@@ -114,10 +130,10 @@ export default function Knowledge() {
                         <p>Open responses · review with rubric</p>
                       ))}
                     {before.length > 0 && (
-                      <div className="stack">
-                        <small>Prerequisites</small>
+                      <details>
+                        <summary>Review first</summary>
                         {list(before)}
-                      </div>
+                      </details>
                     )}
                     {links.length > 0 && (
                       <details>
@@ -126,16 +142,14 @@ export default function Knowledge() {
                       </details>
                     )}
                     <div className="row">
-                      <Link className="primary" to={'/tutor/' + l.id}>
-                        Practise {l.title}
-                      </Link>
+                      <Link to={'/tutor/' + l.id}>Practise {l.title}</Link>
                       <Link to={'/learn/' + l.id}>Lesson</Link>
                     </div>
                   </article>
                 )
               })}
           </div>
-        </section>
+        </details>
       ))}
     </>
   )
@@ -174,33 +188,38 @@ export function Evidence({ rows }: { rows: Result[] }) {
         Objective results in this view. Rows overlap. Check confident errors against your explanation.
         Immediate recovery alone cannot establish retention.
       </small>
-      <div className="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Signal</th>
-              <th>Screens</th>
-              <th>Points</th>
-              <th>Accuracy</th>
-            </tr>
-          </thead>
-          <tbody>
-            {segments.map(([name, list]) => {
-              const s = summary(list)
-              return (
-                <tr key={name}>
-                  <td>{name}</td>
-                  <td>{s.n}</td>
-                  <td>
-                    {s.points} / {s.total}
-                  </td>
-                  <td>{s.total ? pct(s.points, s.total) : '—'}</td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
+      <details>
+        <summary>Independent, assisted and repeated responses</summary>
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Signal</th>
+                <th>Screens</th>
+                <th>Points</th>
+                <th>Accuracy</th>
+              </tr>
+            </thead>
+            <tbody>
+              {segments
+                .filter(([, list]) => list.some((x) => x.total))
+                .map(([name, list]) => {
+                  const s = summary(list)
+                  return (
+                    <tr key={name}>
+                      <td>{name}</td>
+                      <td>{s.n}</td>
+                      <td>
+                        {s.points} / {s.total}
+                      </td>
+                      <td>{s.total ? pct(s.points, s.total) : '—'}</td>
+                    </tr>
+                  )
+                })}
+            </tbody>
+          </table>
+        </div>
+      </details>
       <p>
         {rows.filter((x) => x.certainty === 3 && x.points < x.total).length} confident errors ·{' '}
         <Link to="/mistakes">Investigate mistakes</Link>

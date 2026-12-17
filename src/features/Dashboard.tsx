@@ -19,7 +19,7 @@ import { db } from '../db'
 import { useBank, useHistory, useProfile, useCards, useRuns, save } from '../store'
 import { weakest, studyMinutes } from '../engine/study'
 import { ScoreProgress } from './ScoreProgress'
-import { Scores } from './Study'
+
 import { pct } from '../ui'
 export default function Dashboard() {
   const p = useProfile(),
@@ -264,12 +264,19 @@ export default function Dashboard() {
           </Link>
         </section>
       )}
+      {!runs.some((r) => r.exam === p.exam && r.form && r.state === 'completed') && (
+        <section className="panel row spread">
+          <div>
+            <h2>Your {p.exam} baseline</h2>
+            <p>Use a timed section for a first reading. Complete one fresh mock for a combined estimate.</p>
+          </div>
+          <Link className="button" to="/sectional">
+            Choose a section
+          </Link>
+        </section>
+      )}
       {runs.some((r) => r.exam === p.exam && r.form && r.state === 'completed') && (
         <ScoreProgress exam={p.exam} runs={runs} history={history} />
-      )}
-      {a.length > 0 && <Scores rows={a} />}
-      {p.mixed && history.some((x) => x.q.exam === other) && (
-        <Scores rows={history.filter((x) => x.q.exam === other)} />
       )}
       {!p.ready && (
         <div className="panel row spread">

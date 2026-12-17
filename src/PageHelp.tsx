@@ -38,7 +38,7 @@ const tips: Record<string, string> = {
   analytics:
     'Compare similar timed attempts|Find the weakest skill with enough evidence|Practise, then try a fresh assessment',
   settings:
-    'Set your goals and available days|Test a voice and microphone|Export progress and recordings separately',
+    'Set your goals and available days|Test a voice and microphone|Keep a separate copy of recordings with your progress backup',
   'content-packs':
     'Check offline availability|Install the dictionary index if needed|Review pack details before importing',
   studio: 'Filter by task or issue|Inspect the evidence for a question|Record a reason to hold or clear it',

@@ -122,6 +122,25 @@ function Daily() {
         <p>
           Planned {Math.ceil(d.used)} / {time} min · {date}
         </p>
+        <ol className="agenda">
+          <li>Recall · {d.wordMinutes} min of vocabulary</li>
+          <li>
+            Learn · {d.lessonMinutes} min {d.lesson && ' · ' + label(d.lesson)}
+          </li>
+          <li>
+            Practise · {Math.ceil(d.seconds / 60)} min including audio · {d.items.length} screens ·{' '}
+            {d.items.reduce((n, q) => n + q.slots, 0)} response slots
+          </li>
+        </ol>
+        {!active && d.items.length > 0 && (
+          <button
+            className="primary"
+            disabled={!runs}
+            onClick={() => start(d.items, 'daily', title, d.seconds)}
+          >
+            Start practice block
+          </button>
+        )}
         <div className="well stack">
           <h3>
             {task?.done ? 'Day completed' : 'Progress'} · {exam}
@@ -196,18 +215,15 @@ function Daily() {
                 audio.
               </small>
             )}
-            <p>{unique(d.items.map((q) => label(q.skill))).join(' · ')}</p>
-            {d.items.length ? (
-              <button
-                className="primary"
-                disabled={!runs}
-                onClick={() => start(d.items, 'daily', title, d.seconds)}
-              >
-                Start practice block
-              </button>
-            ) : (
-              <p>Choose a longer duration for a practice block.</p>
-            )}
+            {!d.items.length && <p>Nothing fits this budget. Increase the duration or change focus.</p>}
+            <details>
+              <summary>Topics and groups · {new Set(d.items.map((q) => q.group || q.id)).size} sets</summary>
+              <p>{unique(d.items.map((q) => label(q.skill))).join(' · ')}</p>
+              <small>
+                Passages stay together. One screen can include multiple answers. Review after submission is
+                untimed.
+              </small>
+            </details>
           </>
         )}
       </div>
@@ -304,6 +320,7 @@ export function Scores({ rows }: { rows: Result[] }) {
         : ['Reading', 'Listening', 'Writing', 'Speaking']
       ).map((section) => {
         const v = estimate(rows, exam, section)
+        if (!v) return null
         return (
           <div key={section} className="row spread">
             <b>{section}</b>
@@ -366,6 +383,26 @@ function Analytics() {
         title="Analytics"
         sub={a.length + ' attempts · ' + s.n + ' objective · ' + pct(s.points, s.total) + ' accuracy'}
       />
+      <ScoreProgress exam={p.exam} runs={runs} history={all} />
+      <section className="panel stack">
+        <h2>Where to focus</h2>
+        {weakest(a)
+          .slice(0, 3)
+          .map((x) => (
+            <Link key={x.skill} to={'/tutor/' + a.find((y) => y.q.skill === x.skill)!.q.lesson}>
+              {label(x.skill)} · {x.points}/{x.total} points · Try a diagnostic
+            </Link>
+          ))}
+        {!weakest(a).length && (
+          <Link to="/sectional">Complete a timed section to find skills to work on.</Link>
+        )}
+        <p>
+          {a.filter((x) => x.total && !hasAnswer(x.value)).length} omitted objective screens ·{' '}
+          {a.filter((x) => x.assisted).length} assisted screens ·{' '}
+          {runs.filter((x) => x.exam === p.exam && x.state === 'failure').length} interrupted sessions across
+          all dates
+        </p>
+      </section>
       <div className="grid3">
         <Pick name="Period" value={range} options={['All time', '7 days', '30 days', '90 days']} set={set} />
         <Pick
@@ -392,13 +429,13 @@ function Analytics() {
           value={group}
         />
       </div>
-      <ScoreProgress exam={p.exam} runs={runs} history={all} />
-      <Scores rows={a} />
+      {s.n >= 8 && <Scores rows={a} />}
       <Evidence rows={a} />
       {!a.length ? (
         <Empty>Finish a set to see your accuracy and timing breakdown.</Empty>
       ) : (
-        <div className="panel scroll">
+        <details className="panel scroll">
+          <summary>Detailed response breakdown</summary>
           <table>
             <thead>
               <tr>
@@ -417,16 +454,14 @@ function Analytics() {
                     <td>{label(key)}</td>
                     <td>{t.n}</td>
                     <td>{pct(t.points, t.total)}</td>
-                    <td>
-                      {Math.round(t.avg)}s / {Math.round(t.median)}s
-                    </td>
-                    <td>{pct(t.pace, 1)}</td>
+                    <td>{t.n ? Math.round(t.avg) + 's / ' + Math.round(t.median) + 's' : '—'}</td>
+                    <td>{t.n ? pct(t.pace, 1) : '—'}</td>
                   </tr>
                 )
               })}
             </tbody>
           </table>
-        </div>
+        </details>
       )}
       <details className="panel">
         <summary>Capacity by skill and topic</summary>
@@ -469,14 +504,14 @@ function Analytics() {
           </tbody>
         </table>
       </details>
-      <section className="panel stack">
-        <h2>Learning signals</h2>
+      <details className="panel">
+        <summary>Learning signals</summary>
         <p>
           {first.length} independent first attempts · {unique(first.map((x) => x.q.skill)).length} skills ·{' '}
           {bank.filter((x) => x.exam === p.exam && !seen.has(x.id)).length} fresh in this view
         </p>
         <p>
-          {pct(a.filter((x) => !x.value.length).length, a.length)} omitted ·{' '}
+          {pct(a.filter((x) => !hasAnswer(x.value)).length, a.length)} omitted ·{' '}
           {a.reduce((t, x) => t + x.changed, 0)} net points from answer changes ·{' '}
           {Math.round(a.reduce((t, x) => t + x.seconds, 0) / 60)} minutes
         </p>
@@ -496,11 +531,14 @@ function Analytics() {
             {x.skill} · {label(x.trap)} in {x.count} of {x.errors} errors across {x.total} attempts
           </p>
         ))}
-      </section>
+      </details>
     </>
   )
 }
 function Collection() {
+  const [query, find] = useState(''),
+    [scope, filter] = useState(''),
+    lessons = library((s) => s.lessons)
   const notes = useLiveQuery(
       () => db.notes.filter((x) => !x.id.startsWith('view:') && !x.id.startsWith('day:')).toArray(),
       [],
@@ -510,16 +548,38 @@ function Collection() {
     start = useStart()
   return (
     <>
-      <Head title="Saved library" />
-      {!notes.length && <Empty>Bookmark a lesson or question to save it here.</Empty>}
+      <Head title="Saved library" sub="Bookmarked lessons, questions and personal notes." />
+      <div className="row">
+        <input
+          type="search"
+          aria-label="Search saved items"
+          placeholder="Find a topic or note"
+          value={query}
+          onChange={(e) => find(e.target.value)}
+        />
+        <Pick name="Exam" any="All exams" options={['GRE', 'TOEFL']} value={scope} set={filter} />
+      </div>
+      {!notes.length && (
+        <Empty to="/learn" action="Browse the playbook">
+          Open a lesson or a reviewed answer. Use its bookmark or add a note to return here.
+        </Empty>
+      )}
       {notes.map((n) => {
-        const q = bank.find((x) => x.id === n.id)
+        const q = bank.find((x) => x.id === n.id),
+          l = lessons.find((x) => x.id === n.id)
+        if (!q && !l) return null
+        if (scope && scope !== (q || l)?.exam) return null
+        if (![q?.stem, l?.title, n.text, q?.topic].join(' ').toLowerCase().includes(query.toLowerCase()))
+          return null
         return (
           <div key={n.id} className="panel stack">
+            <small>
+              {(q || l)?.exam} · {(q || l)?.section}
+            </small>
             {q ? (
               <button onClick={() => start([q])}>{q.stem}</button>
             ) : (
-              <Link to={'/learn/' + n.id}>{label(n.id)}</Link>
+              <Link to={'/learn/' + n.id}>{l?.title}</Link>
             )}
             <Notes id={n.id} />
           </div>

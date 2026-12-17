@@ -58,7 +58,8 @@ export default function Practice() {
   )
   const selected = lab && choices.find((q) => q.id === prompt)
   const sample = selected ? [selected] : shuffle(choices, seed).slice(0, size)
-  const duration = sample.reduce((t, q) => t + q.target, 0)
+  const duration = sample.reduce((t, q) => t + q.target + (q.audio?.seconds || 0), 0)
+  const slots = sample.reduce((n, q) => n + q.slots, 0)
   function reset(pool: string) {
     choose(lab ? label(path.slice(1)) : '')
     setType('')
@@ -101,7 +102,7 @@ export default function Practice() {
       items,
       quiz || (lab && timed) ? 'quiz' : 'practice',
       lab ? section + ' lab' : quiz ? 'Quiz' : 'Practice',
-      timed && section !== 'Speaking' ? items.reduce((t, q) => t + q.target, 0) : 0,
+      timed && section !== 'Speaking' ? items.reduce((t, q) => t + q.target + (q.audio?.seconds || 0), 0) : 0,
     )
   }
   const options = (a: Q[], key: keyof Pick<Q, 'section' | 'skill' | 'topic' | 'type'>) =>
@@ -113,32 +114,53 @@ export default function Practice() {
         sub={
           (path === '/speaking' ? 'TOEFL' : p.exam) +
           ' · ' +
-          (quiz || (lab && timed)
-            ? 'Get feedback after submission.'
-            : 'Build a focused set with hints and immediate feedback.')
+          (lab
+            ? timed
+              ? 'Timed response with feedback after submission.'
+              : 'Guided response with a model and self-review after submission.'
+            : quiz || (lab && timed)
+              ? 'Get feedback after submission.'
+              : 'Build a focused set with hints and immediate feedback.')
         }
       />
-      {lab && <Link to="/lab">Language lab · lessons, independent tasks and revision</Link>}
-      <div className="panel stack">
+      <div className="row">
+        {lab ? (
+          <>
+            <Link className="button" to="/lab">
+              All lab tasks
+            </Link>
+            {path === '/speaking' && <Link to="/settings#devices">Check microphone & voice</Link>}
+          </>
+        ) : (
+          <>
+            <Link className={quiz ? 'button' : 'button selected'} to="/practice">
+              Practice · check as you go
+            </Link>
+            <Link className={quiz ? 'button selected' : 'button'} to="/quiz">
+              Quiz · review at the end
+            </Link>
+          </>
+        )}
+      </div>
+      <div className="panel stack builder">
         {!lab && (
-          <div className="row" role="group" aria-label="Filter presets">
-            {['Unseen', 'Incorrect', 'Flagged', 'Due', 'All'].map((pool) => (
-              <button
-                key={pool}
-                aria-pressed={pool === filter}
-                className={pool === filter ? 'selected' : ''}
-                onClick={() => setFilter(pool)}
-              >
-                {pool}
+          <div className="row">
+            <strong>Quick set</strong>
+            {[1, 5, 10].map((n) => (
+              <button key={n} className={size === n ? 'selected' : ''} onClick={() => amount(n)}>
+                {n} {n === 1 ? 'question' : 'questions'}
               </button>
             ))}
             <button onClick={() => reset('Unseen')}>Reset filters</button>
           </div>
         )}
-        <label>
-          Search topics and skills
-          <input type="search" value={search} onChange={(e) => find(e.target.value)} />
-        </label>
+        {lab && (
+          <p>
+            {section === 'Speaking'
+              ? 'Listen, then record one answer. Recordings stop at the task limit. Choose a strict section for automatic one-play timing.'
+              : 'Choose a task, write one response and use the rubric to guide your next draft.'}
+          </p>
+        )}
         <div className="grid3">
           {!lab && (
             <Pick
@@ -166,47 +188,60 @@ export default function Practice() {
               setPrompt('')
             }}
           />
-          <Pick
-            name="Topic"
-            value={topic}
-            options={options(byType, 'topic')}
-            any="All topics"
-            set={(x) => {
-              setTopic(x)
-              setSkill('')
-            }}
-          />
-          <Pick
-            name="Skill"
-            value={skill}
-            options={options(topics, 'skill')}
-            any="All skills"
-            set={setSkill}
-          />
-          <Pick
-            name="Difficulty"
-            value={level}
-            options={['1', '2', '3', '4', '5']}
-            any="Mixed"
-            set={setLevel}
-          />
-          <Pick
-            name="Pool"
-            value={filter}
-            options={[
-              'Unseen',
-              'All',
-              'Attempted',
-              'Incorrect',
-              'Flagged',
-              'Due',
-              'Composed',
-              'Generated',
-              'Skill only',
-              'Mock eligible',
-            ]}
-            set={setFilter}
-          />
+          {!lab && (
+            <Pick
+              name="Skill"
+              value={skill}
+              options={options(topics, 'skill')}
+              any="All skills"
+              set={setSkill}
+            />
+          )}
+        </div>
+        <details>
+          <summary>Advanced filters · {filter}</summary>
+          <label>
+            Search topics and skills
+            <input type="search" value={search} onChange={(e) => find(e.target.value)} />
+          </label>
+          <div className="grid3">
+            <Pick
+              name="Topic"
+              value={topic}
+              options={options(byType, 'topic')}
+              any="All topics"
+              set={(x) => {
+                setTopic(x)
+                setSkill('')
+              }}
+            />
+            <Pick
+              name="Difficulty"
+              value={level}
+              options={['1', '2', '3', '4', '5']}
+              any="Mixed"
+              set={setLevel}
+            />
+            <Pick
+              name="Pool"
+              value={filter}
+              options={[
+                'Unseen',
+                'All',
+                'Attempted',
+                'Incorrect',
+                'Flagged',
+                'Due',
+                'Composed',
+                'Generated',
+                'Skill only',
+                'Mock eligible',
+              ]}
+              set={setFilter}
+            />
+          </div>
+        </details>
+        <div className="row timing">
           {!lab && (
             <label>
               Questions
@@ -219,6 +254,9 @@ export default function Practice() {
               />
             </label>
           )}
+          <label className="row">
+            <input type="checkbox" checked={timed} onChange={(e) => time(e.target.checked)} /> Timed session
+          </label>
         </div>
         {lab && (
           <label>
@@ -233,47 +271,50 @@ export default function Practice() {
             </select>
           </label>
         )}
-        <label className="row">
-          <input type="checkbox" checked={timed} onChange={(e) => time(e.target.checked)} /> Timed session
-        </label>
-        <div className="row">
-          {skill && sample[0] && <Link to={'/learn/' + sample[0].lesson}>Lesson and worked examples</Link>}
-          <Link to={'/tutor/' + (skill && sample[0] ? sample[0].lesson : '')}>Tutor guidance</Link>
-          <Link to="/vocabulary">Lexical drills</Link>
-          {!lab && <Link to="/lab">Language lab</Link>}
-          <Link to="/mistakes">Review mistakes</Link>
-          {!lab && p.exam === 'TOEFL' && (
-            <button
-              onClick={() => {
-                reset('All')
-                choose('Writing')
-                setType('build_sentence')
-                setTopic('')
-                setSkill('')
-              }}
-            >
-              Grammar drills
-            </button>
-          )}
-        </div>
-        <p role="status">
-          {choices.length.toLocaleString()} available · {sample.length} selected
-          {duration > 0
-            ? ' · About ' + Math.ceil(duration / 60) + ' min of answer time'
-            : ' · Try another pool or clear the filters.'}
-        </p>
-        <div className="row">
-          <button className="primary" disabled={!choices.length} onClick={() => launch()}>
-            Start {lab ? 'session' : quiz || (lab && timed) ? 'quiz' : 'practice'}
-          </button>
-          {!choices.length && <button onClick={() => reset('All')}>Show all available</button>}
-          {p.exam === 'GRE' &&
-            (!section || section === 'Quant') &&
-            !quiz &&
-            !query &&
-            ['Unseen', 'All', 'Generated'].includes(filter) && (
-              <button onClick={() => launch(true)}>New Quant questions</button>
+        <details className="extras">
+          <summary>Related lessons and drills</summary>
+          <div className="row actions">
+            {skill && sample[0] && <Link to={'/learn/' + sample[0].lesson}>Lesson and worked examples</Link>}
+            <Link to={'/tutor/' + (skill && sample[0] ? sample[0].lesson : '')}>Tutor guidance</Link>
+            <Link to="/vocabulary">Lexical drills</Link>
+            {!lab && <Link to="/lab">Language lab</Link>}
+            <Link to="/mistakes">Review mistakes</Link>
+            {!lab && p.exam === 'TOEFL' && (
+              <button
+                onClick={() => {
+                  reset('All')
+                  choose('Writing')
+                  setType('build_sentence')
+                  setTopic('')
+                  setSkill('')
+                }}
+              >
+                Grammar drills
+              </button>
             )}
+          </div>
+        </details>
+        <div className="row spread launch">
+          <p role="status">
+            {choices.length.toLocaleString()} available · {sample.length} screens · {slots} responses
+            {duration > 0
+              ? ' · About ' + Math.ceil(duration / 60) + ' min including audio'
+              : ' · Try another pool or clear the filters.'}
+          </p>
+          <div className="row">
+            <button className="primary" disabled={!choices.length} onClick={() => launch()}>
+              Start {lab ? 'session' : quiz || (lab && timed) ? 'quiz' : 'practice'}
+            </button>
+            {!choices.length && <button onClick={() => reset('All')}>Show all available</button>}
+            {!lab &&
+              p.exam === 'GRE' &&
+              (!section || section === 'Quant') &&
+              !quiz &&
+              !query &&
+              ['Unseen', 'All', 'Generated'].includes(filter) && (
+                <button onClick={() => launch(true)}>New Quant questions</button>
+              )}
+          </div>
         </div>
       </div>
     </>

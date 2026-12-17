@@ -1,11 +1,13 @@
 import { test, expect } from '@playwright/test'
-test('study layouts at four widths in both themes, keyboard navigation and offline context', async ({
+test('study layouts at six viewports in both themes, keyboard navigation and offline context', async ({
   page,
   context,
 }) => {
-  test.setTimeout(130000)
+  test.setTimeout(180000)
   const widths = [
     [1440, 900],
+    [1366, 768],
+    [1366, 650],
     [1280, 720],
     [768, 1024],
     [390, 844],

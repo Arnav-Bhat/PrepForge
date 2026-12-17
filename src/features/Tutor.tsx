@@ -78,6 +78,9 @@ export default function Tutor() {
       l.exam === profile.exam &&
       [l.title, l.section, l.concept].join(' ').toLowerCase().includes(search.trim().toLowerCase()),
   )
+  const recent = history.findLast((a) => a.q.exam === profile.exam && (a.coaching || a.points < a.total))
+  const recommendation =
+    matches.find((l) => l.id === (recent?.coaching?.skill || recent?.q.lesson)) || matches[0]
   return (
     <>
       <Head
@@ -92,24 +95,43 @@ export default function Tutor() {
         onChange={(e) => setSearch(e.target.value)}
       />
       {!matches.length && <p>No matching topic. Try a section name or a shorter search.</p>}
-      <div className="grid3">
-        {matches.map((l) => {
-          const recent = history.findLast((x) => x.coaching?.skill === l.id)
-          return (
-            <Link className="panel block" to={'/tutor/' + l.id} key={l.id}>
-              <small>
-                {l.section} · {l.duration} min lesson
-              </small>
-              <h3>{l.title}</h3>
-              <span>
-                {recent
-                  ? 'Continue · ' + names[recommended(history.filter((x) => x.session === recent.session))]
-                  : 'Start diagnostic'}
-              </span>
-            </Link>
-          )
-        })}
-      </div>
+      {recommendation && (
+        <section className="panel row spread">
+          <div>
+            <small>Diagnostic → worked example → independent check</small>
+            <h2>{recommendation.title}</h2>
+          </div>
+          <Link className="primary" to={'/tutor/' + recommendation.id}>
+            {recent ? 'Continue learning' : 'Begin here'}
+          </Link>
+        </section>
+      )}
+      {Array.from(new Set(matches.map((l) => l.section))).map((group, i) => (
+        <details key={group} open={i === 0 || !!search} className="panel topic-list">
+          <summary>
+            {group} · {matches.filter((l) => l.section === group).length} topics
+          </summary>
+          {matches
+            .filter((l) => l.section === group)
+            .map((l) => {
+              const recent = history.findLast((x) => x.coaching?.skill === l.id)
+              return (
+                <Link className="panel block" to={'/tutor/' + l.id} key={l.id}>
+                  <small>
+                    {l.section} · {l.duration} min lesson
+                  </small>
+                  <h3>{l.title}</h3>
+                  <span>
+                    {recent
+                      ? 'Continue · ' +
+                        names[recommended(history.filter((x) => x.session === recent.session))]
+                      : 'Start diagnostic'}
+                  </span>
+                </Link>
+              )
+            })}
+        </details>
+      ))}
     </>
   )
 }

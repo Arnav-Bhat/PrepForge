@@ -73,6 +73,7 @@ export default function Words() {
 function DictionaryView() {
   const { lemmaId } = useParams(),
     [params] = useSearchParams(),
+    [browse, browsing] = useState(false),
     [q, query] = useState(params.get('word') || ''),
     [pos, setPos] = useState(''),
     [tier, setTier] = useState(''),
@@ -83,8 +84,11 @@ function DictionaryView() {
     keys = new Set(cards.map((c) => c.ref.split('|')[0])),
     installed = useLiveQuery(() => dictionaryDb.meta.get('installed')),
     key = normalize(q)
+  const suggestions = useLiveQuery(core, [], []),
+    explore = !lemmaId && !key && !browse && !pos && !tier && !priority
   const list = useLiveQuery(
     async () => {
+      if (explore) return []
       const matches = (x: Word) =>
         (!pos || x.pos === pos) &&
         (!tier || x.tier === +tier) &&
@@ -115,7 +119,7 @@ function DictionaryView() {
           .toArray()
       return a
     },
-    [lemmaId, key, pos, tier, priority, page, !!installed, cards.length],
+    [lemmaId, key, pos, tier, priority, page, !!installed, cards.length, explore],
     [],
   )
   useEffect(() => setPage(0), [key, pos, tier, priority])
@@ -136,35 +140,59 @@ function DictionaryView() {
           <input
             type="search"
             aria-label="Search dictionary"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && list[0]) query(list[0].lemma)
+            }}
             placeholder="Look up a word or prefix"
             value={q}
             onChange={(e) => query(e.target.value)}
           />
-          <div className="grid3">
-            <Pick name="Part of speech" options={['n', 'v', 'a', 'r']} value={pos} set={setPos} any="All" />
-            <Pick name="Tier" options={['1', '2', '3', '4']} value={tier} set={setTier} any="All tiers" />
-            <Pick
-              name="Priority"
-              options={['GRE', 'TOEFL', 'Saved']}
-              value={priority}
-              set={filter}
-              any="Any"
-            />
-          </div>
+          {explore && (
+            <section className="panel stack">
+              <h2>Explore a study word</h2>
+              <div className="row">
+                {suggestions.slice(0, 6).map((w) => (
+                  <button key={w.id} onClick={() => query(w.lemma)}>
+                    {w.lemma}
+                  </button>
+                ))}
+                <button className="primary" onClick={() => browsing(true)}>
+                  Browse dictionary
+                </button>
+              </div>
+            </section>
+          )}
+          <details>
+            <summary>Filter results by meaning and exam priority</summary>
+            <div className="grid3">
+              <Pick name="Part of speech" options={['n', 'v', 'a', 'r']} value={pos} set={setPos} any="All" />
+              <Pick name="Tier" options={['1', '2', '3', '4']} value={tier} set={setTier} any="All tiers" />
+              <Pick
+                name="Priority"
+                options={['GRE', 'TOEFL', 'Saved']}
+                value={priority}
+                set={filter}
+                any="Any"
+              />
+            </div>
+          </details>
         </>
       ) : (
         <Link to="/dictionary">All entries</Link>
       )}
-      <label>
-        Save new senses to a personal list
-        <input
-          value={listName}
-          maxLength={60}
-          onChange={(e) => nameList(e.target.value)}
-          placeholder="My words"
-        />
-      </label>
-      {!list.length && <p>No matches in this index. Try a shorter prefix or another filter.</p>}
+      <details>
+        <summary>Choose a list for saved senses</summary>
+        <label>
+          Save new senses to a personal list
+          <input
+            value={listName}
+            maxLength={60}
+            onChange={(e) => nameList(e.target.value)}
+            placeholder="My words"
+          />
+        </label>
+      </details>
+      {!explore && !list.length && <p>No matches in this index. Try a shorter prefix or another filter.</p>}
       {list[0] && !list[0].key.startsWith(key) && <p>Possible spellings</p>}
       {list.slice(0, 15).map((w) => (
         <section key={w.id} className="panel stack">
@@ -228,7 +256,7 @@ function DictionaryView() {
           })}
         </section>
       ))}
-      {!lemmaId && (
+      {!explore && !lemmaId && (
         <div className="row">
           <button disabled={!page} onClick={() => setPage(page - 1)}>
             Previous
@@ -308,15 +336,9 @@ function Deck() {
           ? !!w.senses[0].synonyms.length
           : true,
   )
-  const newCount = named
-    ? 0
-    : Math.min(
-        filtered.length,
-        Math.max(
-          0,
-          +quota - Math.floor(due.length / 3) - cards.filter((c) => c.first === day() && c.count).length,
-        ),
-      )
+  const studied = cards.filter((c) => c.first === day() && c.count).length
+  const reduced = Math.floor(due.length / 3)
+  const newCount = named ? 0 : Math.min(filtered.length, Math.max(0, +quota - reduced - studied))
   return (
     <>
       <Head
@@ -325,7 +347,9 @@ function Deck() {
           due.length +
           ' due · ' +
           fresh.length +
-          ' new · ' +
+          ' unseen in ' +
+          p.exam +
+          ' pool · ' +
           cards.filter((c) => c.level > 0 && c.level < 4).length +
           ' learning · ' +
           cards.filter((c) => c.level === 4).length +
@@ -333,30 +357,79 @@ function Deck() {
         }
       />
       <section className="panel stack">
-        <div className="grid3">
+        {!queue.length && (
+          <div className="grid3">
+            <Pick
+              name="Skill drill"
+              options={['Recognition', 'Recall', 'Synonym', 'Antonym', 'Spelling', 'Context']}
+              set={(v) => {
+                choose(v)
+                set('')
+                reveal(false)
+              }}
+              value={kind}
+            />
+            <Pick name="New words" options={['5', '10', '15', '20', '30']} value={quota} set={amount} />
+          </div>
+        )}
+        {!queue.length && (
+          <details>
+            <summary>Choose a personal list or tier</summary>
+            <div className="grid2">
+              <Pick
+                name="Personal list"
+                options={[...new Set(cards.map((c) => c.list ?? 'Study deck'))]}
+                value={named}
+                set={showList}
+                any="All lists"
+              />
+              <Pick name="Priority tier" options={['1', '2', '3']} any="All" value={tier} set={level} />
+            </div>
+          </details>
+        )}
+        {!queue.length && (
+          <>
+            <p>
+              {contextual.length} due for this drill · {newCount} eligible new today · {studied} already
+              studied across both exams
+            </p>
+            {!contextual.length && !newCount && (
+              <div className="well stack">
+                <b>No reviews ready in this selection.</b>
+                <p>
+                  {named
+                    ? 'This list only reviews saved senses. Choose All lists for new words.'
+                    : studied >= +quota
+                      ? 'You reached today’s allowance. Return tomorrow or change the new-word limit.'
+                      : studied + reduced >= +quota
+                        ? 'Due reviews have reduced today’s new-word allowance. Complete them first.'
+                        : kind === 'Context'
+                          ? 'No remaining reviewed context matches this selection. Try recognition.'
+                          : !filtered.length
+                            ? 'No eligible words remain for this drill and tier. Reset filters or change the drill.'
+                            : 'Come back when the next review is due.'}
+                </p>
+                <div className="row">
+                  <button
+                    onClick={() => {
+                      level('')
+                      showList('')
+                      choose('Recognition')
+                    }}
+                  >
+                    Reset to recognition
+                  </button>
+                  <Link to="/dictionary">Find another word</Link>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+        {!queue.length && (
           <Link to={'/tutor/' + (p.exam === 'GRE' ? 'pairing' : 'word_formation')}>
             Apply vocabulary in context
           </Link>
-          <Pick
-            name="Skill drill"
-            options={['Recognition', 'Recall', 'Synonym', 'Antonym', 'Spelling', 'Context']}
-            set={(v) => {
-              choose(v)
-              set('')
-              reveal(false)
-            }}
-            value={kind}
-          />
-          <Pick name="New words" options={['5', '10', '15', '20', '30']} value={quota} set={amount} />
-          <Pick
-            name="Personal list"
-            options={[...new Set(cards.map((c) => c.list ?? 'Study deck'))]}
-            value={named}
-            set={showList}
-            any="All lists"
-          />
-          <Pick name="Priority tier" options={['1', '2', '3']} any="All" value={tier} set={level} />
-        </div>
+        )}
         {!queue.length ? (
           <button
             className="primary"
@@ -372,12 +445,23 @@ function Deck() {
             <small>
               {queue.length} remaining · {current ? 'Review' : 'New'} · Tier {word.tier}
             </small>
-            <h2>{task.prompt}</h2>
+            <div className="row spread">
+              <h2>{task.prompt}</h2>
+              <button
+                onClick={() => {
+                  start([])
+                  reveal(false)
+                  set('')
+                }}
+              >
+                End drill
+              </button>
+            </div>
             {task.options.length ? (
               task.options.map((x) => (
                 <button
                   key={x}
-                  className={x === answer ? 'selected' : ''}
+                  className={x === answer ? 'choice selected' : 'choice'}
                   disabled={shown}
                   onClick={() => {
                     set(x)
@@ -399,6 +483,12 @@ function Deck() {
                   {normalize(task.correct) === normalize(answer) ? 'Correct' : 'Review'} · {word.lemma} ·{' '}
                   {task.correct}
                 </b>
+                <div className="row">
+                  <strong>
+                    {word.lemma} · {word.pos}
+                  </strong>
+                  <Pronounce text={word.lemma} />
+                </div>
                 <p>{word.senses[+i].definition}</p>
                 <p>{word.senses[+i].examples[0]}</p>
                 {kind === 'Context' && context && <p>{context[4]}</p>}
