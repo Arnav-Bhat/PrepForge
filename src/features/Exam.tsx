@@ -185,6 +185,17 @@ export default function Exam() {
               <Inputs q={q} v={v} locked={checked} exam={exam} set={answer} />
             </>
           )}
+          {!exam && !checked && !(r.hints[id] >= 5) && !['record', 'essay'].includes(q.interaction.kind) && (
+            <label>
+              Confidence (optional)
+              <select value={r.certainty?.[id] ?? ''} onChange={(e) => act('certainty', [e.target.value])}>
+                <option value="">Not recorded</option>
+                <option value="1">Guessed</option>
+                <option value="2">Somewhat confident</option>
+                <option value="3">Confident</option>
+              </select>
+            </label>
+          )}
           {tutor && (
             <Lookup
               onUse={() => {

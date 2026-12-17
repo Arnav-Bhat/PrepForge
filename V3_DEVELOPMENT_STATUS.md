@@ -38,3 +38,7 @@ Recovered d9fcedc and the interrupted Tutor working tree. The existing engine an
 ### 17 December 2026 · Phase C verified
 
 Passed lint, production build including typecheck, both Tutor contract tests and the Chrome workflow in tests/e2e/tutor.spec.ts. The test submitted a wrong numeric answer, corrected the explanation, opened a worked example, used all five hints, submitted remediation, reopened the schedule and note after refresh and entered guided practice. See TUTOR_ENGINE.md. The initial browser locator was corrected to use the accessible combobox name. Next is the confidence and mastery gate.
+
+### 17 December 2026 · Phase D
+
+24 targeted tests passed including migrations, confidence and strict rejection, 50,000 attempts, delayed retrieval, repeated frames, restore and six planner tests. Production browser workflow passed with 15-minute budget selection, persistence, feedback lock, knowledge map, tutor navigation and strict isolation. Daily now checks complete groups against holds before including any item. The initial red planner fixtures and a slow fixture lookup were corrected. See MASTERY_MODEL.md and CONFIDENCE_ASSESSMENT.md. Next is the language lab and provider gate.

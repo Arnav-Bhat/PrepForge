@@ -8,13 +8,15 @@ import { Head, Empty } from '../ui'
 import { shuffle } from '../domain'
 import { Lookup } from './Lookup'
 import { pathway, strategies } from '../engine/lessons'
+import { mastery } from '../engine/mastery'
+import { useCards } from '../store'
 import { Notes } from './Review'
 export default function Learn() {
   const { lessonId } = useParams(),
     lessons = library((s) => s.lessons),
     bank = useBank(),
     p = useProfile(),
-    history = useHistory(),
+    levels = mastery(useHistory(), useCards()),
     start = useStart(),
     [text, set] = useState('')
   const guides = useLiveQuery(() => json<string[][]>('/bank/strategy.json'), [], []),
@@ -67,26 +69,14 @@ export default function Learn() {
                 [x.title, x.section, x.concept].join(' ').toLowerCase().includes(text.toLowerCase()),
             )
             .map((x, i) => {
-              const a = history.filter((y) => y.q.lesson === x.id && y.first && !y.assisted && y.total)
+              const level = levels.get(x.id)
               return (
                 <Link key={x.id} className="panel block" to={'/learn/' + x.id}>
                   <small>
                     {i + 1} · {x.section} / {x.duration} min
                   </small>
                   <h3>{x.title}</h3>
-                  <p>
-                    {!a.length
-                      ? views.includes('view:' + x.id)
-                        ? 'Viewed'
-                        : 'Start lesson'
-                      : a.length >= 4 &&
-                          a.filter((y) => y.points === y.total && y.seconds <= y.q.target).length >=
-                            0.75 * a.length
-                        ? 'Proficient'
-                        : a.at(-1)?.points
-                          ? 'Practised'
-                          : 'Needs review'}
-                  </p>
+                  <p>{level?.state ?? (views.includes('view:' + x.id) ? 'Viewed' : 'Start lesson')}</p>
                 </Link>
               )
             })}

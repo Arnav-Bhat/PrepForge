@@ -33,6 +33,7 @@ import {
 import { ui, useProfile, save, load, warn, library } from './store'
 import { strict } from './domain'
 const Studio = lazy(() => import('./features/Studio'))
+const Knowledge = lazy(() => import('./features/Knowledge'))
 const Tutor = lazy(() => import('./features/Tutor'))
 const Reports = lazy(() => import('./features/Review').then((m) => ({ default: m.History })))
 const Dashboard = lazy(() => import('./features/Dashboard')),
@@ -50,6 +51,7 @@ const groups = [
     ['dashboard', 'Dashboard', LayoutDashboard],
     ['daily', 'Daily study', CalendarDays],
     ['planner', 'Study planner', ListChecks],
+    ['knowledge', 'Knowledge map', ChartNoAxesCombined],
     ['analytics', 'Analytics', ChartNoAxesCombined],
   ],
   [
@@ -186,6 +188,7 @@ function Shell() {
           <Routes>
             <Route path="/studio" element={<Studio />} />
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/knowledge" element={<Knowledge />} />
             <Route path="/tutor/:lessonId?" element={<Tutor />} />
             <Route path="/learn/:lessonId?" element={<Learn />} />
             <Route path="/curriculum" element={<Learn />} />

@@ -42,7 +42,7 @@ export function explainCause(
   hintLevel = 0,
 ) {
   if (!correct && certainty === 3) d.factors.push('possible_misconception')
-  if (!correct && certainty === 1) d.factors.push('concept_gap')
+  if (!correct && certainty === 1 && !d.factors.includes('concept_gap')) d.factors.push('concept_gap')
   if (correct && certainty === 1) {
     d.factors.push('low_confidence')
     if (d.cause === 'independent') d.cause = 'low_confidence'
@@ -63,7 +63,11 @@ export function explainCause(
         .filter((x) => x !== d.cause)
         .slice(0, 3)
   d.intervention = intervention(
-    d.factors.includes('possible_misconception') ? 'possible_misconception' : d.cause,
+    d.factors.includes('possible_misconception')
+      ? 'possible_misconception'
+      : !correct && certainty === 1
+        ? 'concept_gap'
+        : d.cause,
     q,
   )
   return d

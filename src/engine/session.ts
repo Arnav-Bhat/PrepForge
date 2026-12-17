@@ -65,6 +65,7 @@ export type Action =
   | 'answer'
   | 'mark'
   | 'goto'
+  | 'certainty'
   | 'hint'
   | 'lookup'
   | 'check'
@@ -116,7 +117,19 @@ export async function update(
       r.paused = 0
       r.state = 'active'
     } else if (r.state !== 'active') invalid()
-    else if (action === 'answer') {
+    else if (action === 'certainty') {
+      if (
+        strict(r) ||
+        r.checked.includes(key) ||
+        r.hints[key] >= 5 ||
+        !['', '1', '2', '3'].includes(value[0]) ||
+        !grade(q, []).total
+      )
+        invalid()
+      r.certainty ??= {}
+      if (value[0]) r.certainty[key] = Number(value[0]) as 1 | 2 | 3
+      else delete r.certainty[key]
+    } else if (action === 'answer') {
       if (r.checked.includes(key) || (strict(r) && q.audio && r.audio[q.audio.id] !== 'done')) invalid()
       record(hasAnswer(value) ? (hasAnswer(r.answers[key]) ? 'changed' : 'selected') : 'cleared', value)
       r.answers[key] = value

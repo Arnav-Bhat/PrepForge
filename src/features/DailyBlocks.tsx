@@ -6,12 +6,14 @@ import { schedule } from '../engine/grading'
 import { day, type Word, type Card, type Guide } from '../domain'
 import { useProfile } from '../store'
 export function DailyBlocks({
+  focus,
   due,
   minutes,
   lesson,
   all,
   date,
 }: {
+  focus: string
   due: Card[]
   minutes: number
   lesson?: Guide
@@ -19,34 +21,32 @@ export function DailyBlocks({
   date: string
 }) {
   const p = useProfile(),
-    key = 'day:' + date,
+    key = 'day:' + day() + ':' + focus,
+    pending = due.map((c) => c.ref),
     words = useLiveQuery(
       async () => {
+        if (!minutes) return []
         const pool = (await db.meta.get('installed'))
           ? await db.words.where('rank').below(10001).toArray()
           : await core()
         const seen = new Set(all.map((c) => c.ref.split('|')[0]))
-        const pending = due.map((c) => c.ref)
+        const introduced = all.filter((x) => x.kind === 'word' && x.first === day() && x.count > 0).length
         const newWords = pool
-          .filter((w) => !seen.has(w.id) && (p.exam === 'GRE' ? w.gre : w.toefl))
-          .slice(
-            0,
-            Math.max(
-              0,
-              Math.min(minutes * 2 - pending.length, p.quota) -
-                all.filter((x) => x.kind === 'word' && x.first === day() && x.count > 0).length,
-            ),
+          .filter(
+            (w) =>
+              !seen.has(w.id) && (focus === 'Mixed' ? w.gre || w.toefl : focus === 'GRE' ? w.gre : w.toefl),
           )
+          .slice(0, Math.max(0, Math.min(minutes * 2 - pending.length, p.quota - introduced)))
         const refs = [...pending, ...newWords.map((w) => w.id + '|0')]
         const output: { word: Word; ref: string; i: number }[] = []
         for (const ref of refs) {
           const [id, i] = ref.split('|')
           const word = pool.find((w) => w.id === id) ?? (await db.words.get(id))
-          if (word) output.push({ ref, word, i: +i })
+          if (word?.senses[+i]) output.push({ ref, word, i: +i })
         }
         return output
       },
-      [minutes, p.exam, all.length, date, due.length],
+      [minutes, focus, p.quota, all.length, date, pending.join(',')],
       [],
     )
   const [answer, set] = useState(''),
@@ -56,7 +56,7 @@ export function DailyBlocks({
     done = useLiveQuery(() => db.notes.get(key), [key])
   return (
     <>
-      {card && reviews < minutes * 2 ? (
+      {!minutes ? null : card && reviews < minutes * 2 ? (
         <details className="well">
           <summary>Recall a word now · {reviews} reviewed</summary>
           <div className="stack">
