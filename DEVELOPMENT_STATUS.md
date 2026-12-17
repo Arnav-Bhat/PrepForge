@@ -1,3 +1,7 @@
+# Development history
+
+See the [current release ledger](RELEASE_STATUS.md) for the latest candidate and next action.
+
 # Phase 0 implementation plan
 The workspace was empty. Verify ETS structures, define data contracts, scaffold a strict React app and durable browser storage. Build the deterministic Quant bank, timed runner, diagnosis and remediation loop first. Add GRE semantic content, lessons and licensed lexical data. Extend the same runner to 2026 TOEFL testlets and media. Assemble adaptive forms, schedule study and derive analytics from saved attempts. Expand and independently check generated material, add offline installation and recovery tools. Test the production build on desktop and mobile, reconcile counts and record open gates.
 

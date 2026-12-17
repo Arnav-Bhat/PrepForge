@@ -1,5 +1,7 @@
 # PrepForge 2 release audit
 
+Historical baseline. See the [current release ledger](../RELEASE_STATUS.md) and [verification report](../VERIFICATION_REPORT.md).
+
 16 December 2026 · seed 20261216 · local release candidate
 
 **Release decision — partial.** Engineering checks demonstrate a working local application. The complete flagship acceptance gate remains open. In particular, recombining original material creates many usable tasks but does not establish the editorial independence, realism or validity of a full commercial assessment bank.

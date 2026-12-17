@@ -21,10 +21,12 @@ npm run verify exited 0 on the revised tree including typecheck, lint, validate,
 
 Migration/profile/engine tests passed 18 and pack/quality checks passed 9 in targeted runs. Browser fixtures initially failed on a JSON module import and ambiguous help copy. Fixed both. Lint and production build exited 0. All four V4 Chrome tests passed with the real offline cache, two profiles, multi-tab guard, recovery, pack rollback, timer, calculator and resumed daily work. Inspected light and dark screenshots at 1440, 1280, 768 and 390 pixels. Improved link sizing and removed repeated numeric endings. This is a smoke and journey audit, not an exhaustive accessibility certification.
 
-NEXT ACTION · package the web app and attempt Tauri x64, then freeze and verify.
-
 ## V4 · desktop and source packaging
 
 Study UX checkpoint c90f92e. A separate npm ci in an empty local proof directory exited 0 with the locked packages. npm audit exited 0 with zero known vulnerabilities. npm warned about unsupported ESLint 9 and the esbuild installation script. The Tauri configuration validated against CLI 2.13.1 schema. Desktop build exited 1 at cargo metadata after a successful Vite build. desktop:check reports missing Rust and MSVC. No installer or native launch. See docs/WINDOWS.md. CI has pinned actions and read-only access. Hosted execution has not run.
 
-NEXT ACTION · freeze the application, run npm run verify and npm run perf, then package and verify the web archive.
+## V5 · web freeze
+
+Application and build scripts frozen at 1a9dfb3. npm run verify exited 0 on the final application, 87 tests and 24 Chrome journeys. npm run perf exited 0, including 56,700 independent Quant checks. Three content warnings still open. See VERIFICATION_REPORT.md and MANUAL_ACCEPTANCE.md. No remote, publication, version tag or licensing change.
+
+NEXT ACTION · package and check every archive entry, then recheck repository and release hygiene.
