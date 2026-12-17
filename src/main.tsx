@@ -2,10 +2,13 @@ import { createRoot } from 'react-dom/client'
 import './style.css'
 import './layout.css'
 import App from './App'
-import { BrowserRouter } from 'react-router-dom'
+import { BrowserRouter, HashRouter } from 'react-router-dom'
+const native = location.hostname === 'tauri.localhost' || location.protocol === 'tauri:'
+const Router = native ? HashRouter : BrowserRouter
 createRoot(document.getElementById('root')!).render(
-  <BrowserRouter>
+  <Router>
     <App />
-  </BrowserRouter>,
+  </Router>,
 )
-if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js')
+if (!native && import.meta.env.PROD && 'serviceWorker' in navigator)
+  navigator.serviceWorker.register('/sw.js')

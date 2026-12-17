@@ -56,7 +56,7 @@ export default function Profiles() {
         writeLearners(data)
         if (data.active !== identity) {
           sessionStorage.removeItem(keyFor(identity))
-          location.replace('/settings')
+          location.replace(location.hostname === 'tauri.localhost' ? '/#/settings' : '/settings')
           return
         }
         set(data)

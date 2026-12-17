@@ -1,0 +1,55 @@
+name: PrepForge verification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      windows:
+        description: Build a private Windows installer artifact
+        required: false
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.21.0
+      - run: npm ci
+      - run: google-chrome --version
+      - run: npm run verify
+      - run: npm run perf
+  desktop:
+    if: github.event_name == 'workflow_dispatch' && inputs.windows
+    needs: web
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24.21.0
+      - run: npm ci
+      - run: rustup default stable-x86_64-pc-windows-msvc
+      - run: npm run desktop:build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: PrepForge-1.0.0-x64-${{ github.sha }}
+          path: |
+            release/PrepForge-Setup-x64.exe
+            release/PrepForge-Setup-x64.exe.sha256
+            src-tauri/Cargo.lock
+          retention-days: 7
+          if-no-files-found: error

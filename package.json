@@ -1,12 +1,15 @@
 {
   "name": "prepforge",
-  "version": "3.0.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=22.13"
   },
   "scripts": {
+    "desktop:build": "npm run build && node scripts/desktop.mjs",
+    "desktop:check": "node scripts/desktop.mjs --check",
+    "perf": "node node_modules/tsx/dist/cli.mjs scripts/perf.ts",
     "content:rebuild": "node scripts/rebuild.mjs",
     "samples": "node node_modules/tsx/dist/cli.mjs scripts/samples.ts",
     "audit:content": "node node_modules/tsx/dist/cli.mjs scripts/diversity.ts",
@@ -47,6 +50,7 @@
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4.3.5",
+    "@tauri-apps/cli": "2.13.1",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

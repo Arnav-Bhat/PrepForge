@@ -94,7 +94,12 @@ export function Packs() {
         </p>
         <Storage />
         <p>
-          Shell and exam cache · {offline ? 'Installed' : 'Preparing or unavailable in development'}
+          Shell and exam cache ·{' '}
+          {location.hostname === 'tauri.localhost'
+            ? 'Bundled desktop files'
+            : offline
+              ? 'Installed'
+              : 'Preparing or unavailable in development'}
           <br />
           Local English voices ·{' '}
           {window.speechSynthesis?.getVoices().filter((v) => v.localService && v.lang.startsWith('en'))
@@ -103,17 +108,19 @@ export function Packs() {
           Recording ·{' '}
           {window.MediaRecorder && navigator.mediaDevices ? 'Supported, permission required' : 'Unavailable'}
         </p>
-        <button
-          onClick={async () => {
-            const reg = await navigator.serviceWorker?.getRegistration()
-            if (reg?.waiting && confirm('Apply cached update and reload now?')) {
-              reg.waiting.postMessage('activate')
-              navigator.serviceWorker.addEventListener('controllerchange', () => location.reload())
-            } else set('No waiting update found.')
-          }}
-        >
-          Check for waiting update
-        </button>
+        {location.hostname !== 'tauri.localhost' && (
+          <button
+            onClick={async () => {
+              const reg = await navigator.serviceWorker?.getRegistration()
+              if (reg?.waiting && confirm('Apply cached update and reload now?')) {
+                reg.waiting.postMessage('activate')
+                navigator.serviceWorker.addEventListener('controllerchange', () => location.reload())
+              } else set('No waiting update found.')
+            }}
+          >
+            Check for waiting update
+          </button>
+        )}
         <p>
           Use original or licensed JSON up to 20 MB. Imports remain practice-only. Review source claims and
           answers in the studio.

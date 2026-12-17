@@ -17,6 +17,8 @@ export function AISettings() {
     [persist, remember] = useState(false),
     [msg, status] = useState(''),
     pending = useRef<LLMProvider | null>(null)
+  if (location.hostname === 'tauri.localhost')
+    return <p>Desktop feedback uses local rubrics. External AI requests are disabled in the desktop build.</p>
   function clear() {
     localStorage.removeItem(storage)
     sessionStorage.removeItem(storage)
@@ -125,6 +127,7 @@ export function AIReview({ a }: { a: Result }) {
     [busy, set] = useState(false),
     api = useRef<LLMProvider | null>(null)
   if (
+    location.hostname === 'tauri.localhost' ||
     !p.service ||
     p.service === 'Disabled' ||
     a.q.protected ||

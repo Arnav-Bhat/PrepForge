@@ -7,3 +7,16 @@ playwright-report/
 !.env.example
 *.log
 *.tsbuildinfo
+
+release/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/icons/
+*.webm
+*.wav
+*.mp4
+*.pfx
+*.pem
+*.key
+prepforge-recovery*.json
+prepforge-20??-??-??*.json
