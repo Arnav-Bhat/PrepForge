@@ -13,19 +13,22 @@ import {
   CalendarDays,
 } from 'lucide-react'
 import { useState } from 'react'
-import { day } from '../domain'
+import { day, label, unique } from '../domain'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from '../db'
 import { useBank, useHistory, useProfile, useCards, useRuns, save } from '../store'
-import { weakest } from '../engine/study'
+import { weakest, studyMinutes } from '../engine/study'
 import { Scores } from './Study'
 import { pct } from '../ui'
 export default function Dashboard() {
   const p = useProfile(),
     runs = useRuns(),
     active = runs.find((r) => r.state === 'active' || r.state === 'paused'),
-    a = useHistory().filter((x) => x.q.exam === p.exam),
+    history = useHistory(),
+    a = history.filter((x) => x.q.exam === p.exam),
     cards = useCards(),
     bank = useBank().filter((q) => q.exam === p.exam)
-  const [minutes, set] = useState(p.minutes),
+  const [minutes, set] = useState(studyMinutes(p) || Math.min(30, p.max)),
     today = day(),
     week = Array.from({ length: 7 }, (_, i) => {
       const offset = i - ((new Date().getDay() + 6) % 7)
@@ -40,7 +43,18 @@ export default function Dashboard() {
     due = cards.filter((c) => c.due <= today && c.level < 4),
     mistakes = due.filter((c) => c.kind === 'mistake').length,
     seen = new Set(a.map((x) => x.q.id)),
-    date = p.dates[p.exam]
+    date = p.dates[p.exam],
+    other = p.exam === 'GRE' ? 'TOEFL' : 'GRE',
+    days = Math.ceil((Date.parse(date) - Date.parse(today)) / 86400000),
+    remainingQuota = Math.max(
+      0,
+      p.quota - cards.filter((c) => c.kind === 'word' && c.first === today && c.count).length,
+    )
+  const done = useLiveQuery(
+    () => db.tasks.filter((t) => t.date === today && t.exam === p.exam && t.done).first(),
+    [today, p.exam],
+  )
+  const first = !a.length && !active && !done
   const metrics = [
     ['Questions attempted', a.length.toLocaleString(), Target],
     [
@@ -71,11 +85,19 @@ export default function Dashboard() {
           </h1>
           <p>
             {date
-              ? Math.ceil((Date.parse(date) - Date.parse(today)) / 86400000) +
-                ' days until your ' +
-                p.exam +
-                ' exam.'
+              ? p.exam +
+                ' · ' +
+                date +
+                ' · ' +
+                (days < 0
+                  ? 'Exam date passed'
+                  : days === 0
+                    ? 'Exam today'
+                    : days === 1
+                      ? 'Tomorrow'
+                      : days + ' days left')
               : 'Your ' + p.exam + ' study plan for today.'}
+            {p.dates[other] && ' · ' + other + ' ' + p.dates[other]}
           </p>
         </div>
         <Link className="button" to="/settings">
@@ -87,24 +109,38 @@ export default function Dashboard() {
         <div className="row eyebrow">
           <span className="dot" /> DAILY STUDY
         </div>
-        <h2>{active ? 'Pick up where you left off' : 'Ready for today’s session?'}</h2>
+        <h2>
+          {active
+            ? 'Pick up where you left off'
+            : done
+              ? 'Today’s plan is complete'
+              : 'Ready for today’s session?'}
+        </h2>
         <p>
           {active
             ? active.title + ' · Question ' + (active.pos + 1) + ' of ' + active.ids.length
-            : 'Choose how much time you have to study.'}
+            : done
+              ? 'Review your work or plan the next study day.'
+              : 'Choose how much time you have to study.'}
         </p>
-        {!active && (
+        {!active && !done && (
           <div className="row times">
-            {[30, 60, 90, 120].map((t) => (
-              <button key={t} aria-pressed={minutes === t} onClick={() => set(t)}>
-                {minutes === t && <Check />}
-                {t} min
-              </button>
-            ))}
+            {unique([30, 60, 90, 120, studyMinutes(p) || Math.min(30, p.max)])
+              .filter((t) => t <= p.max)
+              .sort((a, b) => a - b)
+              .map((t) => (
+                <button key={t} aria-pressed={minutes === t} onClick={() => set(t)}>
+                  {minutes === t && <Check />}
+                  {t} min
+                </button>
+              ))}
           </div>
         )}
-        <Link className="primary button" to={active ? '/exam/' + active.id : '/daily?minutes=' + minutes}>
-          {active ? 'Continue session' : 'Start daily study'} <ArrowRight />
+        <Link
+          className="primary button"
+          to={active ? '/exam/' + active.id : done ? '/planner' : '/daily?minutes=' + minutes}
+        >
+          {active ? 'Continue session' : done ? 'Plan next session' : 'Start daily study'} <ArrowRight />
         </Link>
       </section>
       <div className="metrics">
@@ -132,13 +168,13 @@ export default function Dashboard() {
             [
               [
                 'Vocabulary review',
-                due.length - mistakes + ' due · ' + p.quota + ' new words',
+                due.length - mistakes + ' due · up to ' + remainingQuota + ' new words',
                 'vocabulary',
                 Layers,
               ],
               [
                 'Learn a concept',
-                p.exam === 'GRE' ? 'Quantitative reasoning' : 'Reading skills',
+                weak ? label(weak.skill) : 'Browse lessons and worked examples',
                 'learn',
                 BookOpen,
               ],
@@ -151,7 +187,15 @@ export default function Dashboard() {
               ['Revisit mistakes', mistakes + ' due for revision', 'mistakes', NotebookPen],
             ] as const
           ).map(([name, hint, path, Icon], i) => (
-            <Link key={path} className="task" to={'/' + path}>
+            <Link
+              key={path}
+              className="task"
+              to={
+                path === 'learn' && weak
+                  ? '/learn/' + a.find((x) => x.q.skill === weak.skill)!.q.lesson
+                  : '/' + path
+              }
+            >
               <span className={'tile c' + [1, 0, 2, 3][i]}>
                 <Icon />
               </span>
@@ -169,7 +213,11 @@ export default function Dashboard() {
             <Clock3 />
           </div>
           <p>This week · {week.reduce((t, x) => t + x.m, 0)} min</p>
-          <div className="bars">
+          <div
+            className="bars"
+            role="img"
+            aria-label={week.map((x) => x.day + ' · ' + x.m + ' min').join(', ')}
+          >
             {week.map(({ m, day: d }, i) => (
               <div
                 key={d}
@@ -190,7 +238,7 @@ export default function Dashboard() {
               {spent} / {p.minutes} min
             </p>
           </div>
-          <progress value={spent} max={p.minutes} />
+          <progress aria-label="Daily answer time" value={spent} max={p.minutes} />
           <Link to="/analytics">
             View analytics <ArrowRight />
           </Link>
@@ -198,13 +246,27 @@ export default function Dashboard() {
       </div>
       {weak && (
         <section className="panel row spread">
-          <h3>Recommended review · {weak.skill}</h3>
-          <Link to={'/learn/' + weak.skill}>
+          <h3>Recommended review · {label(weak.skill)}</h3>
+          <Link to={'/learn/' + a.find((x) => x.q.skill === weak.skill)!.q.lesson}>
             {weak.points}/{weak.total} independent points · Review lesson
           </Link>
         </section>
       )}
+      {first && (
+        <section className="panel row spread">
+          <div>
+            <h3>Find your {p.exam} starting point</h3>
+            <p>No attempts yet. Take a timed section to see what to practise first.</p>
+          </div>
+          <Link to="/sectional">
+            Baseline test <ArrowRight />
+          </Link>
+        </section>
+      )}
       {a.length > 0 && <Scores rows={a} />}
+      {p.mixed && history.some((x) => x.q.exam === other) && (
+        <Scores rows={history.filter((x) => x.q.exam === other)} />
+      )}
       {!p.ready && (
         <div className="panel row spread">
           <div>
@@ -214,7 +276,6 @@ export default function Dashboard() {
           <div className="row">
             <button onClick={() => save({ ...p, ready: true })}>Skip</button>
             <Link to="/settings">Set up profile</Link>
-            <Link to="/sectional">Baseline test</Link>
           </div>
         </div>
       )}

@@ -301,7 +301,21 @@ export const Task = z.object({
 })
 export type Plan = z.infer<typeof Task>
 export const Note = z.object({ id, text: s, saved: z.boolean() })
-export const ContentPack = z.object({ id, version: id, license: id, questions: Question.array().min(1) })
+const packRelease = z.strictObject({
+  id: id.max(160),
+  version: id.max(80),
+  license: s.trim().min(1).max(4000),
+  manifest: z
+    .strictObject({
+      format: z.literal(1),
+      compatibility: id.max(80),
+      provenance: s.trim().min(1).max(4000),
+      questionIds: id.array().min(1).max(10000),
+    })
+    .optional(),
+  questions: Question.array().min(1).max(10000),
+})
+export const ContentPack = packRelease.extend({ previous: packRelease.optional() })
 export const Sense = z.object({
   synset: s.optional(),
   id,

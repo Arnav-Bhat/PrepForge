@@ -1,3 +1,4 @@
+import { pathway } from '../engine/lessons'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { db } from '../db'
@@ -130,9 +131,7 @@ function Path({ lesson: l, lessons, history }: { lesson: Guide; lessons: Guide[]
   const prerequisites = lessons.filter(
     (x) => (requires[l.id] || []).includes(x.id) || x.id === l.prerequisite,
   )
-  const examples = (l.exampleIds || []).flatMap((id, i) =>
-    topic.some((q) => q.id === id) ? [l.examples[i]] : [],
-  )
+  const { examples } = pathway(l, topic)
   const check = rows.findLast((x) => x.coaching?.kind === 'checkpoint')
   const reviews = cards
     .filter((c) => c.kind === 'mistake' && rows.some((x) => c.id === 'mistake:' + x.q.id))

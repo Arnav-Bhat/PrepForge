@@ -41,4 +41,6 @@ export function connect(name = 'prepforge-v2') {
   })
   return db
 }
-export const db = connect()
+import { identity, databaseName } from './profiles'
+export const db = connect(databaseName(identity))
+export const dictionaryDb = identity === 'default' ? db : connect()

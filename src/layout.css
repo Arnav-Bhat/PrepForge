@@ -809,3 +809,102 @@ th {
     padding: 4px 6px;
   }
 }
+
+/* Reading, keyboard and touch surfaces shared by study and assessment. */
+html {
+  scroll-padding-block: 5rem;
+}
+h1,
+strong,
+summary,
+label,
+.panel a,
+.exam button,
+.badge,
+.toast {
+  overflow-wrap: anywhere;
+}
+summary {
+  cursor: pointer;
+  padding-block: 5px;
+}
+fieldset {
+  min-inline-size: 0;
+}
+.prose {
+  font-size: 1rem;
+  line-height: 1.75;
+  font-variant-numeric: tabular-nums;
+}
+.panel ol {
+  list-style: decimal;
+  padding-inline-start: 1.5em;
+}
+.panel li + li {
+  margin-top: 0.45em;
+}
+.exam progress,
+main progress {
+  accent-color: var(--accent);
+}
+.exam input[type='radio'],
+.exam input[type='checkbox'],
+.feedback input[type='checkbox'] {
+  min-width: 18px;
+  min-height: 18px;
+  accent-color: var(--accent);
+}
+details[open] > summary {
+  margin-bottom: 0.8rem;
+  color: var(--accent);
+}
+.panel .stack > label {
+  max-width: 100%;
+}
+[data-theme='dark'] {
+  --ring: #b3a4ff;
+}
+@media (max-width: 900px) {
+  button,
+  .button,
+  select {
+    min-height: 44px;
+  }
+  .panel .row a {
+    padding-block: 0.35rem;
+  }
+}
+@media (max-width: 700px) {
+  table {
+    font-size: 13px;
+  }
+  .panel:has(> table) {
+    overflow: auto;
+  }
+  .panel textarea {
+    font-size: 16px;
+  }
+  .exam .row {
+    row-gap: 0.65rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    scroll-behavior: auto !important;
+    animation: none !important;
+  }
+}
+
+a.primary:not(.button) {
+  border-radius: 10px;
+  min-height: 42px;
+  padding: 9px 15px;
+  line-height: 1.4;
+  justify-content: center;
+}
+a.primary:focus-visible {
+  outline-offset: 4px;
+}

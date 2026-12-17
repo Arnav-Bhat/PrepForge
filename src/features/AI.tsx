@@ -2,7 +2,7 @@ import { useState, useRef } from 'react'
 import { type LLMProvider, type Service, provider } from '../providers/ai'
 import { type Result } from '../domain'
 import { warn } from '../store'
-const storage = 'prepforge-ai'
+import { providerKey as storage } from '../profiles'
 function prefs() {
   return JSON.parse(sessionStorage.getItem(storage) || localStorage.getItem(storage) || '{}') as {
     service?: Service

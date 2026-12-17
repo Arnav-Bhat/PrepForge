@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from '../db'
+import { db, dictionaryDb } from '../db'
 import { core, normalize } from '../engine/lexical'
 import { schedule } from '../engine/grading'
 import { day, type Word, type Card, type Guide } from '../domain'
@@ -26,8 +26,8 @@ export function DailyBlocks({
     words = useLiveQuery(
       async () => {
         if (!minutes) return []
-        const pool = (await db.meta.get('installed'))
-          ? await db.words.where('rank').below(10001).toArray()
+        const pool = (await dictionaryDb.meta.get('installed'))
+          ? await dictionaryDb.words.where('rank').below(10001).toArray()
           : await core()
         const seen = new Set(all.map((c) => c.ref.split('|')[0]))
         const introduced = all.filter((x) => x.kind === 'word' && x.first === day() && x.count > 0).length
@@ -41,7 +41,7 @@ export function DailyBlocks({
         const output: { word: Word; ref: string; i: number }[] = []
         for (const ref of refs) {
           const [id, i] = ref.split('|')
-          const word = pool.find((w) => w.id === id) ?? (await db.words.get(id))
+          const word = pool.find((w) => w.id === id) ?? (await dictionaryDb.words.get(id))
           if (word?.senses[+i]) output.push({ ref, word, i: +i })
         }
         return output

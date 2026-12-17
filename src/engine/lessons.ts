@@ -282,7 +282,9 @@ export const strategies = [
 export function pathway(l: Guide, bank: Q[]) {
   const topic = bank.filter((q) => q.lesson === l.id && ordinary(q))
   const ids = new Map(topic.map((q) => [q.id, q]))
-  const examples = (l.exampleIds || []).flatMap((id, i) => (ids.has(id) ? [l.examples[i]] : []))
+  const examples = (l.exampleIds || []).flatMap((id, i) =>
+    ids.has(id) ? [l.examples[i].replace(/(-?\d+(?:\.\d+)?(?:\/\d+)?)\. \1$/, '$1.')] : [],
+  )
   const example = ids.get(l.exampleIds?.[0] || '') ?? topic[0]
   const links = new Set([
     ...(related[l.id] || []),

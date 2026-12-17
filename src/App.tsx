@@ -31,6 +31,7 @@ import {
   X,
 } from 'lucide-react'
 import { ui, useProfile, save, load, warn, library } from './store'
+import { identity } from './profiles'
 import { strict } from './domain'
 const Studio = lazy(() => import('./features/Studio'))
 const Lab = lazy(() => import('./features/Lab'))
@@ -227,6 +228,14 @@ export default function App() {
   const { message, alert } = ui(),
     ready = library((s) => s.ready)
   useEffect(() => {
+    if (identity === 'unavailable') {
+      warn(
+        Error(
+          'Learner index unreadable. No profile data was opened. Restore the learner index from this device before continuing.',
+        ),
+      )
+      return
+    }
     load().catch(warn)
     const error = (e: PromiseRejectionEvent) => warn(e.reason)
     window.addEventListener('unhandledrejection', error)
@@ -240,7 +249,7 @@ export default function App() {
           <button
             onClick={() => {
               alert('')
-              if (!ready) load().catch(warn)
+              if (!ready) location.reload()
             }}
           >
             {ready ? 'Dismiss' : 'Retry'}

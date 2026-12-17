@@ -1,124 +1,17 @@
-import { Link, useLocation } from 'react-router-dom'
-import { useState, useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
+import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
-import { ContentPack, defaults, day, type Profile } from '../domain'
+import { defaults, day, type Profile } from '../domain'
 import { save, useProfile, library, load, ui } from '../store'
 import { Head, Pick } from '../ui'
-import { backup, restore, download } from '../backup'
-import { DictionaryInstall } from './Words'
+import Profiles from './Profiles'
+import { providerKey, alone } from '../profiles'
+import { Preflight } from './Media'
+import { backup, restore, download, previewBackup } from '../backup'
+import { Packs, Storage } from './Packs'
 import { AISettings } from './AI'
-import { eligible } from '../engine/skills'
-import { validateImports } from '../engine/quality'
 import { disclaimer } from '../App'
-function Storage() {
-  const [size, set] = useState<StorageEstimate>({})
-  useEffect(() => {
-    navigator.storage?.estimate().then(set)
-  }, [])
-  return (
-    <p>
-      {size.quota
-        ? ((size.usage || 0) / 1e6).toFixed(1) +
-          ' MB used · ' +
-          Math.round(size.quota / 1e6) +
-          ' MB browser quota'
-        : 'Storage estimate unavailable'}
-    </p>
-  )
-}
-function Packs() {
-  const { bank, lessons, forms } = library(),
-    packs = useLiveQuery(() => db.packs.toArray(), [], []),
-    [status, set] = useState(''),
-    [offline, check] = useState(false)
-  useEffect(() => {
-    if ('caches' in window) caches.match('/bank/manifest.json').then((v) => check(!!v))
-  }, [])
-  async function add(file: File) {
-    try {
-      set('Reading file…')
-      if (file.size > 20000000) throw Error('Split packs above 20 MB.')
-      const pack = ContentPack.parse(JSON.parse(await file.text()))
-      validateImports(pack.questions, bank, lessons)
-      if (packs.some((p) => p.id === pack.id)) throw Error('This pack is already installed.')
-      set('Validated ' + pack.questions.length + ' item records. Saving…')
-      await db.packs.add(pack)
-      await load()
-      set('Installed ' + pack.questions.length + ' practice-only items.')
-    } catch {
-      set('Import rejected. Check schema, IDs, protection and lesson references.')
-    }
-  }
-  return (
-    <>
-      <Head title="Content packs" sub="Immutable local content and optional offline installations." />
-      <section className="panel stack">
-        <h2>PrepForge 3.0.0</h2>
-        <Link to="/studio">Advanced · Content Quality Studio</Link>
-        <p>
-          {bank.length.toLocaleString()} screens · {bank.reduce((t, q) => t + q.slots, 0).toLocaleString()}{' '}
-          response slots · {lessons.length} lessons · {forms.length} forms
-        </p>
-        <p>
-          {bank.filter((q) => q.protected).length} protected · {bank.filter((q) => !eligible(q)).length}{' '}
-          skill-only · {bank.filter((q) => q.status === 'machine').length} machine-validated · 0 independently
-          human-reviewed
-        </p>
-        <Storage />
-        <p>
-          Shell and exam cache · {offline ? 'Installed' : 'Preparing or unavailable in development'}
-          <br />
-          Local English voices ·{' '}
-          {window.speechSynthesis?.getVoices().filter((v) => v.localService && v.lang.startsWith('en'))
-            .length || 0}
-          <br />
-          Recording ·{' '}
-          {window.MediaRecorder && navigator.mediaDevices ? 'Supported, permission required' : 'Unavailable'}
-        </p>
-        <button
-          onClick={async () => {
-            const reg = await navigator.serviceWorker?.getRegistration()
-            if (reg?.waiting && confirm('Apply cached update and reload now?')) {
-              reg.waiting.postMessage('activate')
-              navigator.serviceWorker.addEventListener('controllerchange', () => location.reload())
-            } else set('No waiting update found.')
-          }}
-        >
-          Check for waiting update
-        </button>
-        <label>
-          Import practice pack
-          <input
-            type="file"
-            accept=".json"
-            onChange={(e) => {
-              if (e.target.files?.[0]) void add(e.target.files[0])
-            }}
-          />
-        </label>
-        <p role="status">{status}</p>
-        {packs.map((x) => (
-          <div key={x.id} className="row">
-            {x.id} · {x.version} · {x.license}
-            <button onClick={() => download(x.id + '.json', x)}>Export pack</button>
-            <button
-              onClick={async () => {
-                if (confirm('Remove content? Session snapshots will remain.')) {
-                  await db.packs.delete(x.id)
-                  await load()
-                }
-              }}
-            >
-              Remove
-            </button>
-          </div>
-        ))}
-      </section>
-      <DictionaryInstall />
-    </>
-  )
-}
 function Preferences() {
   const p = useProfile(),
     [replace, set] = useState(false),
@@ -131,17 +24,28 @@ function Preferences() {
     try {
       if (f.size > 400_000_000) throw Error('Backup exceeds local import budget')
       const data = JSON.parse(await f.text())
+      const summary = previewBackup(data)
+      if (
+        !confirm(
+          summary +
+            '\n' +
+            (replace
+              ? 'Replace this learner’s progress? A recovery copy downloads first.'
+              : 'Merge into this learner? Existing records win when IDs match.'),
+        )
+      )
+        return
+      await alone()
       if (replace) {
-        if (!confirm('Replace local progress? A recovery copy will download first.')) return
         download('prepforge-recovery.json', await backup())
       }
-      const n = await restore(
-        data,
-        replace,
-        library.getState().bank.filter((q) => q.status !== 'skill'),
-        library.getState().lessons,
-      )
-      await load()
+      const n = await restore(data, replace, library.getState().builtins, library.getState().lessons)
+      try {
+        await load()
+      } catch {
+        say('Restored. Reload to refresh the course library.')
+        return
+      }
       say('Restored. Kept ' + n + ' existing records with matching IDs.')
     } catch {
       say('Invalid or incompatible backup. No changes were saved.')
@@ -149,7 +53,23 @@ function Preferences() {
   }
   return (
     <>
-      <Head title="Settings" sub="Learning preferences stay in this browser." />
+      <Head
+        title="Settings"
+        sub={'PrepForge 1.0.0 · ' + p.exam + ' · Settings and backups apply to the current learner.'}
+      />
+      <Profiles />
+      <details className="panel">
+        <summary>Getting started and device checks</summary>
+        <p>
+          Start a Tutor diagnostic, then open the recommended lesson. Practice offers help. Strict mocks lock
+          each section and hide feedback until the end. Reserve protected forms for readiness checks.
+        </p>
+        <p>
+          Open Content packs to check offline readiness and install the full dictionary. Keep the site address
+          unchanged and make a backup before clearing browser storage.
+        </p>
+        <Preflight speaking ready={() => {}} />
+      </details>
       <section className="panel stack">
         <h2>Study profile</h2>
         <div className="grid3">
@@ -271,6 +191,7 @@ function Preferences() {
             accept=".json"
             onChange={(e) => {
               const f = e.target.files?.[0]
+              e.target.value = ''
               if (f) void apply(f)
             }}
           />
@@ -300,16 +221,19 @@ function Preferences() {
           </div>
         ))}
         <div className="row">
-          {['Progress', 'Recordings', 'All local data'].map((x) => (
+          {['Progress', 'Recordings', 'All learner data'].map((x) => (
             <button
               key={x}
               className="bad"
               onClick={async () => {
                 if (!confirm('Clear ' + x + ' permanently?')) return
-                if (x === 'All local data') {
-                  await db.delete()
-                  localStorage.removeItem('prepforge-ai')
-                  sessionStorage.removeItem('prepforge-ai')
+                if (x === 'All learner data') {
+                  await alone()
+                  await db.transaction('rw', db.tables, async () => {
+                    for (const t of db.tables) if (!['words', 'meta'].includes(t.name)) await t.clear()
+                  })
+                  localStorage.removeItem(providerKey)
+                  sessionStorage.removeItem(providerKey)
                   location.reload()
                 } else if (x === 'Recordings') await db.audio.clear()
                 else {

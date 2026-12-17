@@ -11,10 +11,14 @@
 - Resolved issues include the Tutor selector, slow planner fixture, delayed rubric checkbox display, unbounded essay event copies and incorrect sense selection in context drills. The current run adds upper and lower protected simulations and a full TOEFL browser journey.
 - Machine gates pending. Local WebView2 folder exists. Cargo, rustc, cl and Visual Studio Installer were absent. No physical microphone, paid provider, independent examiner, clean VM or signing certificate verified. Original license reserves all rights. No Git remote.
 
-NEXT ACTION · complete npm run verify and review its final results before the V4 checkpoint.
+Phase F checkpoint 38a6fd1.
 
 ## Phase F · passed
 
 npm run verify exited 0 on the revised tree including typecheck, lint, validate, dictionary:validate, mocks:validate, 82 deterministic tests, production build and 20 Chrome tests. Includes four adaptive simulations, one full TOEFL Chrome run with simulated speech and capture, one full GRE run, 28 context matches, bounded draft logging, strict isolation and offline restoration. npm audit and node node_modules/tsx/dist/cli.mjs scripts/perf.ts exited 0. See PERFORMANCE_REPORT.md and MANUAL_ACCEPTANCE.md. Three content warnings remain for dictionary target, editorial review and calibration. No regeneration needed.
 
-NEXT ACTION · V4 learner isolation, portable packs and study UX.
+## V4 · UX, local learners and packs passed
+
+Migration/profile/engine tests passed 18 and pack/quality checks passed 9 in targeted runs. Browser fixtures initially failed on a JSON module import and ambiguous help copy. Fixed both. Lint and production build exited 0. All four V4 Chrome tests passed with the real offline cache, two profiles, multi-tab guard, recovery, pack rollback, timer, calculator and resumed daily work. Inspected light and dark screenshots at 1440, 1280, 768 and 390 pixels. Improved link sizing and removed repeated numeric endings. This is a smoke and journey audit, not an exhaustive accessibility certification.
+
+NEXT ACTION · package the web app and attempt Tauri x64, then freeze and verify.

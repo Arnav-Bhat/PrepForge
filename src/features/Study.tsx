@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
-import { type Result, day, label, unique } from '../domain'
+import { type Plan, type Profile, type Result, day, label, unique } from '../domain'
+import { hasAnswer } from '../engine/grading'
 import { useProfile, useHistory, useStart, useBank, useCards, ui, library } from '../store'
 import {
   available,
@@ -20,23 +21,62 @@ import { DailyBlocks } from './DailyBlocks'
 import { Weekly } from './Weekly'
 import Mistakes from './Notebook'
 import { Notes } from './Review'
+function moveTask(p: Profile, t: Plan, tasks: Plan[]) {
+  const today = day()
+  const free = Array.from({ length: 35 }, (_, i) =>
+    day(i + (t.date < today ? 0 : 1), new Date((t.date < today ? today : t.date) + 'T12:00:00')),
+  ).find((date) => available(p, t.exam, date) && !tasks.some((y) => y.date === date))
+  if (free)
+    void db.tasks.put({ ...t, date: free }).then(() => ui.getState().alert('Rescheduled for ' + free + '.'))
+  else ui.getState().alert('No free day in the next five weeks before your exam.')
+}
 function Daily() {
   const [search] = useSearchParams(),
     p = useProfile(),
     a = useHistory(),
     cards = useCards(),
-    bank = library(s=>s.bank),
+    bank = library((s) => s.bank),
     start = useStart()
   const limit = Math.min(300, Math.floor(p.max))
   const selected = search.get('exam')
   const plannedDate = search.get('date') || ''
   const [requested, set] = useState(String(Number(search.get('minutes')) || studyMinutes(p))),
-    [exam, choose] = useState<string>(selected === 'GRE' || selected === 'TOEFL' ? selected : p.exam),
+    [exam, choose] = useState<string>(
+      selected === 'GRE' || selected === 'TOEFL' || selected === 'Mixed' ? selected : p.exam,
+    ),
     [date, when] = useState(
       /^\d{4}-\d{2}-\d{2}$/.test(plannedDate) ? plannedDate : day(search.has('tomorrow') ? 1 : 0),
     )
   const time = Math.min(limit, Math.max(0, Math.floor(Number(requested))))
   const d = daily(time, exam, bank, a, cards, date, p)
+  const title = 'Daily study · ' + date + ' · ' + exam
+  const snapshot = useLiveQuery(
+    async () => ({
+      title,
+      runs: await db.runs
+        .orderBy('updated')
+        .reverse()
+        .filter(
+          (r) =>
+            r.mode === 'daily' &&
+            (r.title === title || (r.title === 'Daily study · ' + date && r.exam === exam)),
+        )
+        .toArray(),
+    }),
+    [title],
+  )
+  const runs = snapshot?.title === title ? snapshot.runs : undefined
+  const active = runs?.find((r) => r.state === 'paused' || r.state === 'active')
+  const finished = runs?.find((r) => r.state === 'completed')
+  const block = active ?? finished
+  const answered = block?.ids.filter((id) => hasAnswer(block.answers[id])).length ?? 0
+  const stored = useLiveQuery(() => db.tasks.toArray(), [], [])
+  const tasks = plan(p, a, stored, day(), cards)
+  const task = tasks.find((t) => t.date === date && t.exam === exam)
+  const viewed = useLiveQuery(() => db.notes.get('day:' + date + ':' + exam), [date, exam])
+  const reviewed = cards.filter(
+    (c) => c.kind === 'word' && (c.last === date || c.log?.some((x) => x.day === date)),
+  ).length
   return (
     <>
       <Head title="Daily study" sub="Review what’s due, learn a concept and practise with fresh material." />
@@ -72,10 +112,45 @@ function Daily() {
             <input type="date" value={date} onChange={(e) => when(e.target.value || day())} />
           </label>
         </div>
-        <progress max={time || 1} value={d.used} />
         <p>
           Planned {Math.ceil(d.used)} / {time} min · {date}
         </p>
+        <div className="well stack">
+          <h3>
+            {task?.done ? 'Day completed' : 'Progress'} · {exam}
+          </h3>
+          <p>
+            {reviewed} words reviewed across exams ·{' '}
+            {viewed?.text ? 'Viewed ' + label(viewed.text) : 'No lesson marked'}
+          </p>
+          {block && (
+            <>
+              <progress aria-label="Daily practice answers" value={answered} max={block.ids.length} />
+              <Link to={(active ? '/exam/' : '/results/') + block.id}>
+                {active ? 'Resume practice' : 'Review submitted block'} · {answered} of {block.ids.length}{' '}
+                answered
+              </Link>
+            </>
+          )}
+          <div className="row">
+            {runs && task && !task.skip && !active && (
+              <>
+                {date <= day() && (
+                  <button
+                    aria-pressed={task.done}
+                    onClick={() => db.tasks.put({ ...task, done: !task.done })}
+                  >
+                    {task.done ? 'Reopen day' : 'Mark day complete'}
+                  </button>
+                )}
+                {!task.done && (
+                  <button onClick={() => moveTask(p, task, tasks)}>Reschedule to next free day</button>
+                )}
+              </>
+            )}
+            <Link to="/planner">View planner</Link>
+          </div>
+        </div>
         {date !== day() && (
           <small>Preview for {date}. Practice completed now counts toward today’s history.</small>
         )}
@@ -90,28 +165,42 @@ function Daily() {
           </Link>
         )}
         {d.lesson && <Link to={'/tutor/' + d.lesson}>Get guided help</Link>}
-        <DailyBlocks
-          key={date + exam + time}
-          focus={exam}
-          due={d.words}
-          all={cards}
-          lesson={library.getState().lessons.find((l) => l.id === d.lesson)}
-          minutes={d.wordMinutes}
-          date={date}
-        />
-        <h3>
-          Focused practice · {d.items.length} screens · {Math.ceil(d.seconds / 60)} min
-        </h3>
-        <p>{unique(d.items.map((q) => label(q.skill))).join(' · ')}</p>
-        {d.items.length ? (
-          <button
-            className="primary"
-            onClick={() => start(d.items, 'daily', 'Daily study · ' + date, d.seconds)}
-          >
-            Start practice block
-          </button>
-        ) : (
-          <p>Choose a longer duration for a practice block.</p>
+        {date === day() && (
+          <DailyBlocks
+            key={date + exam + time}
+            focus={exam}
+            due={d.words}
+            all={cards}
+            lesson={library.getState().lessons.find((l) => l.id === d.lesson)}
+            minutes={d.wordMinutes}
+            date={date}
+          />
+        )}
+        {!active && (
+          <>
+            <h3>
+              {finished ? 'Additional' : 'Focused'} practice · {d.items.length} screens ·{' '}
+              {Math.ceil(d.seconds / 60)} min
+            </h3>
+            {d.items.length > 0 && (
+              <small>
+                Plan for about {Math.round(d.seconds / d.items.length)} seconds per screen, including any
+                audio.
+              </small>
+            )}
+            <p>{unique(d.items.map((q) => label(q.skill))).join(' · ')}</p>
+            {d.items.length ? (
+              <button
+                className="primary"
+                disabled={!runs}
+                onClick={() => start(d.items, 'daily', title, d.seconds)}
+              >
+                Start practice block
+              </button>
+            ) : (
+              <p>Choose a longer duration for a practice block.</p>
+            )}
+          </>
         )}
       </div>
     </>
@@ -168,22 +257,7 @@ function Planner() {
                   {t.skip ? 'Skipped' : 'Skip'}
                 </button>
               )}
-              {!t.done && !t.skip && (
-                <button
-                  onClick={() => {
-                    const free = Array.from({ length: 35 }, (_, i) =>
-                      day(
-                        i + (t.date < today ? 0 : 1),
-                        new Date((t.date < today ? today : t.date) + 'T12:00:00'),
-                      ),
-                    ).find((date) => available(p, t.exam, date) && !tasks.some((y) => y.date === date))
-                    if (free) void db.tasks.put({ ...t, date: free })
-                    else ui.getState().alert('No free day in the next five weeks before your exam.')
-                  }}
-                >
-                  Next free day
-                </button>
-              )}
+              {!t.done && !t.skip && <button onClick={() => moveTask(p, t, tasks)}>Next free day</button>}
             </div>
           </div>
         ))}

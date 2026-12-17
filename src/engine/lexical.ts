@@ -1,4 +1,4 @@
-import { db } from '../db'
+import { dictionaryDb as db } from '../db'
 import { Entry, shuffle, type Word, unique } from '../domain'
 import { json } from '../store'
 export type Dictionary = {

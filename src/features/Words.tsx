@@ -4,14 +4,14 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Volume2, Bookmark } from 'lucide-react'
 import { type Word, day } from '../domain'
-import { db } from '../db'
+import { db, dictionaryDb } from '../db'
 import { useCards, useProfile, warn, json } from '../store'
 import { dictionary, core, install, lexical, normalize, near } from '../engine/lexical'
 import { schedule } from '../engine/grading'
 import { Head, Pick, Empty } from '../ui'
 export function DictionaryInstall() {
   const m = useLiveQuery(dictionary),
-    installed = useLiveQuery(() => db.meta.get('installed')),
+    installed = useLiveQuery(() => dictionaryDb.meta.get('installed')),
     [count, set] = useState(0),
     [running, run] = useState(false),
     controller = useRef<AbortController | null>(null)
@@ -34,9 +34,9 @@ export function DictionaryInstall() {
           <button
             onClick={() => {
               if (confirm('Remove the full index? Study records are preserved.'))
-                void db.transaction('rw', db.words, db.meta, async () => {
-                  await db.words.clear()
-                  await db.meta.clear()
+                void dictionaryDb.transaction('rw', dictionaryDb.words, dictionaryDb.meta, async () => {
+                  await dictionaryDb.words.clear()
+                  await dictionaryDb.meta.clear()
                 })
             }}
           >
@@ -80,7 +80,7 @@ function DictionaryView() {
     [listName, nameList] = useState(''),
     cards = useCards(),
     keys = new Set(cards.map((c) => c.ref.split('|')[0])),
-    installed = useLiveQuery(() => db.meta.get('installed')),
+    installed = useLiveQuery(() => dictionaryDb.meta.get('installed')),
     key = normalize(q)
   const list = useLiveQuery(
     async () => {
@@ -89,14 +89,16 @@ function DictionaryView() {
         (!tier || x.tier === +tier) &&
         (!priority || (priority === 'Saved' ? keys.has(x.id) : priority === 'GRE' ? x.gre : x.toefl))
       if (lemmaId) {
-        const w = installed ? await db.words.get(lemmaId) : (await core()).find((x) => x.id === lemmaId)
+        const w = installed
+          ? await dictionaryDb.words.get(lemmaId)
+          : (await core()).find((x) => x.id === lemmaId)
         return w ? [w] : []
       }
       if (!installed)
         return (await core())
           .filter((x) => x.key.startsWith(key) && matches(x))
           .slice(page * 15, page * 15 + 16)
-      const a = await db.words
+      const a = await dictionaryDb.words
         .where('key')
         .startsWith(key)
         .filter(matches)
@@ -104,7 +106,7 @@ function DictionaryView() {
         .limit(16)
         .toArray()
       if (!a.length && key.length > 2 && !page)
-        return db.words
+        return dictionaryDb.words
           .where('key')
           .startsWith(key[0])
           .filter((w) => near(w.key, key) && matches(w))
@@ -259,7 +261,7 @@ function Deck() {
     cards = useCards().filter((c) => c.kind === 'word'),
     saved = cards.filter((c) => !named || (c.list ?? 'Study deck') === named),
     due = saved.filter((c) => c.due <= day()),
-    installed = useLiveQuery(() => db.meta.get('installed'))
+    installed = useLiveQuery(() => dictionaryDb.meta.get('installed'))
   const [kind, choose] = useState('Recognition'),
     [quota, amount] = useState(String(p.quota)),
     [tier, level] = useState(''),
@@ -267,14 +269,14 @@ function Deck() {
     [shown, reveal] = useState(false),
     [queue, start] = useState<string[]>([])
   const pool = useLiveQuery(
-    async () => (installed ? db.words.where('rank').belowOrEqual(10000).toArray() : core()),
+    async () => (installed ? dictionaryDb.words.where('rank').belowOrEqual(10000).toArray() : core()),
     [!!installed],
     [],
   )
   const ref = queue[0] || '',
     [id, i] = ref.split('|'),
     candidate = useLiveQuery(
-      async () => pool.find((w) => w.id === id) ?? (installed ? db.words.get(id) : undefined),
+      async () => pool.find((w) => w.id === id) ?? (installed ? dictionaryDb.words.get(id) : undefined),
       [id, pool, !!installed],
     )
   const word = candidate?.id === id && candidate.senses[+i] ? candidate : undefined

@@ -4,8 +4,8 @@ import { json } from '../store'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { library, useBank, useProfile, useHistory, useStart } from '../store'
-import { Head, Empty } from '../ui'
-import { shuffle } from '../domain'
+import { Head, Empty, Pick } from '../ui'
+import { shuffle, unique, label } from '../domain'
 import { Lookup } from './Lookup'
 import { pathway, strategies } from '../engine/lessons'
 import { mastery } from '../engine/mastery'
@@ -18,7 +18,9 @@ export default function Learn() {
     p = useProfile(),
     levels = mastery(useHistory(), useCards()),
     start = useStart(),
-    [text, set] = useState('')
+    [text, set] = useState(''),
+    [section, choose] = useState(''),
+    [topic, filter] = useState('')
   const guides = useLiveQuery(() => json<string[][]>('/bank/strategy.json'), [], []),
     essays = useLiveQuery(() => json<string[][]>('/bank/essays.json'), [], []),
     views = useLiveQuery(() => db.notes.where('id').startsWith('view:').primaryKeys(), [], [] as string[])
@@ -26,10 +28,63 @@ export default function Learn() {
     if (lessonId) void db.notes.put({ id: 'view:' + lessonId, text: '', saved: false })
   }, [lessonId])
   const l = lessons.find((x) => x.id === lessonId)
-  if (!lessonId)
+  if (!lessonId) {
+    const list = lessons.filter((x) => x.exam === p.exam)
+    const items = bank.filter((q) => q.exam === p.exam && (!section || q.section === section))
+    const topics = new Map<string, Set<string>>()
+    for (const q of items) {
+      if (!topics.has(q.lesson)) topics.set(q.lesson, new Set())
+      topics.get(q.lesson)!.add(q.topic)
+    }
+    const matches = list.filter(
+      (x) =>
+        (!section || x.section === section) &&
+        (!topic || topics.get(x.id)?.has(topic)) &&
+        [x.title, x.section, x.concept, label(x.id), ...Array.from(topics.get(x.id) ?? [], label)]
+          .join(' ')
+          .toLowerCase()
+          .includes(text.trim().toLowerCase()),
+    )
     return (
       <>
-        <Head title="Learning playbook" sub="Follow the sequence or jump straight to a topic." />
+        <Head
+          title="Learning playbook"
+          sub={p.exam + ' · Study a worked example, practise independently and review your answers.'}
+        />
+        <div className="grid3">
+          <Pick
+            name="Section"
+            value={section}
+            options={unique(list.map((l) => l.section))}
+            set={(v) => {
+              choose(v)
+              filter('')
+            }}
+            any="All sections"
+          />
+          <Pick
+            name="Topic"
+            value={topic}
+            options={unique(items.map((q) => q.topic))}
+            set={filter}
+            any="All topics"
+          />
+          <label>
+            Find a lesson
+            <input
+              type="search"
+              placeholder="Search by skill or concept"
+              value={text}
+              onChange={(e) => set(e.target.value)}
+            />
+          </label>
+        </div>
+        <div className="row">
+          <span role="status">{matches.length} lessons</span>
+          <Link to="/mistakes">Review mistakes</Link>
+          <Link to="/vocabulary">Vocabulary drills</Link>
+          <Link to="/lab">Language lab</Link>
+        </div>
         <details className="panel">
           <summary>Strategy hub · pacing, revision and test day</summary>
           {strategies
@@ -54,35 +109,34 @@ export default function Learn() {
             </div>
           ))}
         </details>
-        <input
-          type="search"
-          aria-label="Find a lesson"
-          placeholder="Find a lesson"
-          value={text}
-          onChange={(e) => set(e.target.value)}
-        />
+        {!matches.length && (
+          <button
+            onClick={() => {
+              choose('')
+              filter('')
+              set('')
+            }}
+          >
+            Clear search and filters
+          </button>
+        )}
         <div className="grid3">
-          {lessons
-            .filter(
-              (x) =>
-                x.exam === p.exam &&
-                [x.title, x.section, x.concept].join(' ').toLowerCase().includes(text.toLowerCase()),
+          {matches.map((x) => {
+            const level = levels.get(x.id)
+            return (
+              <Link key={x.id} className="panel block" to={'/learn/' + x.id}>
+                <small>
+                  {list.indexOf(x) + 1} · {x.section} / {x.duration} min
+                </small>
+                <h3>{x.title}</h3>
+                <p>{level?.state ?? (views.includes('view:' + x.id) ? 'Viewed' : 'Start lesson')}</p>
+              </Link>
             )
-            .map((x, i) => {
-              const level = levels.get(x.id)
-              return (
-                <Link key={x.id} className="panel block" to={'/learn/' + x.id}>
-                  <small>
-                    {i + 1} · {x.section} / {x.duration} min
-                  </small>
-                  <h3>{x.title}</h3>
-                  <p>{level?.state ?? (views.includes('view:' + x.id) ? 'Viewed' : 'Start lesson')}</p>
-                </Link>
-              )
-            })}
+          })}
         </div>
       </>
     )
+  }
   if (!l)
     return (
       <Empty to="/learn" action="Browse lessons">
@@ -92,7 +146,9 @@ export default function Learn() {
   const { pool, examples, example, links, earlier } = pathway(l, bank)
   return (
     <>
-      <Head title={l.title} sub={l.section + ' · ' + l.duration + ' min'} />
+      <Head title={l.title} sub={l.exam + ' · ' + l.section + ' · ' + l.duration + ' min'}>
+        <Link to="/learn">All lessons</Link>
+      </Head>
       <section className="panel stack">
         <p>
           <strong>Goal</strong> · {example?.quality?.strategy || l.method} Then explain how you checked your
@@ -129,6 +185,10 @@ export default function Learn() {
         <p>
           {l.pitfall} {example && <>Aim for {example.target} seconds on a task like the first example. </>}
           Tomorrow, recall the method and explain the trap before checking your notes.
+        </p>
+        <p>
+          Submit a set for explanations and next steps. Review past attempts in{' '}
+          <Link to="/review">History</Link>.
         </p>
         <div className="row">
           <button

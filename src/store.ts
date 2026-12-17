@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { ordinary } from './engine/skills'
+import { packCatalog } from './engine/packs'
 import { create as store } from 'zustand'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
@@ -37,8 +38,17 @@ export async function json<T>(url: string): Promise<T> {
     throw Error('Missing data at ' + url + '. Check offline readiness in Content packs.')
   return r.json()
 }
-export const library = store<{ bank: Q[]; lessons: Guide[]; forms: Form[]; ready: boolean }>(() => ({
+export const library = store<{
+  bank: Q[]
+  builtins: Q[]
+  quarantine: Set<string>
+  lessons: Guide[]
+  forms: Form[]
+  ready: boolean
+}>(() => ({
   bank: [],
+  builtins: [],
+  quarantine: new Set(),
   lessons: [],
   forms: [],
   ready: false,
@@ -52,10 +62,9 @@ export async function load() {
   ])
   const data = await Promise.all(m.files.map((f) => json<Q[]>('/bank/' + f + '.json')))
   const packs = await db.packs.toArray()
-  const bank = [
-    ...data.flat(),
-    ...packs.flatMap((p) => p.questions.map((q) => ({ ...q, status: 'skill' as const, quality: undefined }))),
-  ]
+  const builtins = data.flat()
+  const { items, quarantine } = packCatalog(packs, builtins, lessons)
+  const bank = [...builtins, ...items]
   const decisions = await db.decisions.orderBy('at').toArray()
   const holds = new Set<string>()
   for (const d of decisions)
@@ -71,6 +80,8 @@ export async function load() {
       }
     }
   library.setState({
+    builtins,
+    quarantine,
     lessons,
     forms,
     bank,

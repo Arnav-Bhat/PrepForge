@@ -21,7 +21,31 @@ export default function Exam() {
     [grid, show] = useState(false),
     [calc, toggle] = useState(false),
     [missing, fail] = useState(false)
-  const [busy,setBusy]=useState(false)
+  const [busy, setBusy] = useState(false)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const review = useRef<HTMLButtonElement>(null)
+  const calculator = useRef<HTMLButtonElement>(null)
+  const keypad = useRef<HTMLDivElement>(null)
+  const overview = useRef<HTMLDivElement>(null)
+  const [fullscreen, expand] = useState(false)
+  useEffect(() => {
+    const changed = () => expand(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', changed)
+    return () => {
+      document.removeEventListener('fullscreenchange', changed)
+      if (document.fullscreenElement === document.documentElement) void document.exitFullscreen().catch(warn)
+    }
+  }, [])
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true })
+    window.scrollTo(0, 0)
+  }, [r?.state, r?.block, r?.pos])
+  useEffect(() => {
+    if (calc) keypad.current?.querySelector('input')?.focus()
+  }, [calc])
+  useEffect(() => {
+    if (grid) overview.current?.querySelector('button')?.focus()
+  }, [grid])
   const [draft, change] = useState<Record<string, string[]>>({})
   const revision = useRef(0),
     queue = useRef(Promise.resolve()),
@@ -44,6 +68,10 @@ export default function Exam() {
     const task = queue.current.then(async () => {
       const next = await update(sessionId, revision.current, action, v, bank, at, blob)
       revision.current = next.revision
+      if (next.state !== 'active') {
+        show(false)
+        toggle(false)
+      }
       set(next)
     })
     const media = ['audio', 'played', 'recording'].includes(action)
@@ -66,7 +94,7 @@ export default function Exam() {
     )
   const q = current(r)
   if (!q) return <Empty>Missing snapshot. Restore your backup from Settings.</Empty>
-  const cues = hints(q)
+  const cues = strict(r) ? [] : hints(q)
   const id = q.id,
     v = draft[id] ?? r.answers[id] ?? [],
     exam = strict(r),
@@ -76,6 +104,7 @@ export default function Exam() {
     count = r.ids.length,
     unanswered = r.ids.filter((x) => !hasAnswer(r.answers[x])).length
   const go = (p: number) => {
+    if (p === r.pos) heading.current?.focus()
     show(false)
     toggle(false)
     void act('goto', [String(p)])
@@ -99,10 +128,22 @@ export default function Exam() {
       <div className="exam">
         <section className="panel stack">
           <small>{r.title}</small>
-          <h1>{r.state === 'paused' ? 'Paused' : r.block}</h1>
+          <h1 ref={heading} tabIndex={-1}>
+            {r.state === 'paused' ? 'Paused' : r.block}
+          </h1>
+          {exam && (
+            <p>
+              Section {r.completed.length + 1} of {r.order.length} · {r.completed.length} locked
+            </p>
+          )}
           <p>
-            {count} screens · {r.seconds ? format(r.seconds) : 'Untimed'} ·{' '}
-            {back ? 'Review allowed within this block' : 'Forward only. Audio plays once.'}
+            {count} screens ·{' '}
+            {r.state === 'paused' && r.deadline
+              ? format(left / 1000) + ' remaining'
+              : r.seconds
+                ? format(r.seconds)
+                : 'Untimed'}{' '}
+            · {back ? 'Review allowed within this block' : 'Forward only. Audio plays once.'}
           </p>
           <p>Submitted sections lock permanently. Timed assessments continue in background tabs.</p>
           <div className="row">
@@ -118,14 +159,40 @@ export default function Exam() {
     <div className="exam stack">
       <header className="row spread">
         <div>
-          <small>{r.title}</small>
-          <h2>
+          <small>
+            {exam
+              ? 'Section ' + (r.completed.length + 1) + ' of ' + r.order.length
+              : r.mode === 'quiz'
+                ? 'Quiz'
+                : 'Practice'}{' '}
+            · {hasAnswer(v) ? 'Answered' : 'Unanswered'}
+          </small>
+          <h2 ref={heading} tabIndex={-1}>
             {r.block} · {r.pos + 1} / {count}
           </h2>
         </div>
         <div className="row">
-          {q.section === 'Quant' && (
-            <button onClick={() => toggle(!calc)}>
+          {exam && document.fullscreenEnabled && (
+            <button
+              aria-pressed={fullscreen}
+              onClick={() =>
+                void (
+                  fullscreen ? document.exitFullscreen() : document.documentElement.requestFullscreen()
+                ).catch(warn)
+              }
+            >
+              {fullscreen ? 'Exit full screen' : 'Full screen'}
+            </button>
+          )}
+          {q.exam === 'GRE' && q.section === 'Quant' && (
+            <button
+              ref={calculator}
+              aria-expanded={calc}
+              onClick={() => {
+                show(false)
+                toggle(!calc)
+              }}
+            >
               <Calc /> Calculator
             </button>
           )}
@@ -135,9 +202,15 @@ export default function Exam() {
             </button>
           )}
           {r.deadline > 0 && (
-            <button aria-label="Toggle timer" onClick={() => act('hide')}>
+            <button
+              aria-label={r.hidden ? 'Show timer' : 'Hide timer, ' + format(left / 1000) + ' remaining'}
+              style={{ fontVariantNumeric: 'tabular-nums' }}
+              onClick={() => act('hide')}
+            >
               {r.hidden ? (
-                <Eye />
+                <>
+                  <Eye /> Show timer
+                </>
               ) : (
                 <>
                   <EyeOff />
@@ -155,18 +228,54 @@ export default function Exam() {
         </div>
       </header>
       <span className="sr-only" role="status">
-        {[300, 60, 10].includes(Math.ceil(left / 1000)) ? Math.ceil(left / 1000) + ' seconds remaining' : ''}
+        {!r.hidden && [300, 60, 10].includes(Math.ceil(left / 1000))
+          ? Math.ceil(left / 1000) + ' seconds remaining'
+          : ''}
       </span>
       <progress aria-label="Question progress" value={r.pos + 1} max={count} />
-      {calc && q.section === 'Quant' && (
-        <Calculator
-          transfer={!checked && q.interaction.kind === 'numeric' ? (x) => answer([x]) : undefined}
-        />
+      {calc && q.exam === 'GRE' && q.section === 'Quant' && (
+        <div
+          ref={keypad}
+          role="region"
+          aria-label="Calculator"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              toggle(false)
+              calculator.current?.focus()
+            }
+          }}
+        >
+          <Calculator
+            transfer={!checked && q.interaction.kind === 'numeric' ? (x) => answer([x]) : undefined}
+          />
+        </div>
       )}
       {grid && back && !busy && (
-        <div className="panel row">
+        <div
+          className="panel row"
+          role="group"
+          aria-label="Review answers"
+          ref={overview}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              show(false)
+              review.current?.focus()
+            }
+          }}
+        >
           {r.ids.map((x, i) => (
-            <button key={x} className={hasAnswer(r.answers[x]) ? 'selected' : ''} onClick={() => go(i)}>
+            <button
+              key={x}
+              aria-current={i === r.pos ? 'step' : undefined}
+              aria-label={
+                'Question ' +
+                (i + 1) +
+                (hasAnswer(r.answers[x]) ? ', answered' : ', unanswered') +
+                (r.flags.includes(x) ? ', marked' : '')
+              }
+              className={hasAnswer(r.answers[x]) ? 'selected' : ''}
+              onClick={() => go(i)}
+            >
               {i + 1}
               {r.flags.includes(x) ? ' ⚑' : ''}
               {hasAnswer(r.answers[x]) ? ' ✓' : ''}
@@ -175,12 +284,16 @@ export default function Exam() {
         </div>
       )}
       <div className={q.passage ? 'split' : ''}>
-        {q.passage && <article className="panel prose">{q.passage}</article>}
+        {q.passage && (
+          <article aria-label="Reading passage" className="panel prose">
+            {q.passage}
+          </article>
+        )}
         <section className="panel stack" key={q.id}>
           <small>
             {label(q.type)} · {exam ? q.section : label(q.skill)}
           </small>
-          {r.coaching?.kind === 'remediation' && <p className="well">{stepName(r.pos, q)}</p>}
+          {!exam && r.coaching?.kind === 'remediation' && <p className="well">{stepName(r.pos, q)}</p>}
           {q.audio && <Media onBusy={setBusy} run={r} act={act} now={now} />}
           {!mediaLocked && (
             <>
@@ -242,7 +355,7 @@ export default function Exam() {
               ))}
             </div>
           )}
-          {checked && <Feedback q={q} v={v} />}
+          {!exam && checked && <Feedback q={q} v={v} />}
           {!exam && !busy && (
             <details>
               <summary>Scratchpad & outline</summary>
@@ -262,11 +375,20 @@ export default function Exam() {
               <button disabled={r.pos === 0} onClick={() => go(r.pos - 1)}>
                 Previous
               </button>
-              <button onClick={() => act('mark')}>
+              <button aria-pressed={r.flags.includes(id)} onClick={() => act('mark')}>
                 <Flag />
                 {r.flags.includes(id) ? 'Unmark' : 'Mark'}
               </button>
-              <button onClick={() => show(!grid)}>Review · {unanswered} unanswered</button>
+              <button
+                ref={review}
+                aria-expanded={grid}
+                onClick={() => {
+                  toggle(false)
+                  show(!grid)
+                }}
+              >
+                Review · {unanswered} unanswered
+              </button>
             </>
           )}
         </div>
