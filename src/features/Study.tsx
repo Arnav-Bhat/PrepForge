@@ -4,6 +4,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
 import { type Plan, type Profile, type Result, day, label, unique } from '../domain'
 import { hasAnswer } from '../engine/grading'
+import { Recovery } from './Recovery'
+import { adaptivePlan } from '../engine/recovery'
+import { scoreHistory } from '../engine/scores'
 import { ScoreProgress } from './ScoreProgress'
 import { useRuns, useProfile, useHistory, useStart, useBank, useCards, ui, library } from '../store'
 import {
@@ -49,7 +52,10 @@ function Daily() {
       /^\d{4}-\d{2}-\d{2}$/.test(plannedDate) ? plannedDate : day(search.has('tomorrow') ? 1 : 0),
     )
   const time = Math.min(limit, Math.max(0, Math.floor(Number(requested))))
-  const d = daily(time, exam, bank, a, cards, date, p)
+  const attempts = useRuns(),
+    focus = exam === 'GRE' || exam === 'TOEFL' ? exam : p.exam
+  const strategy = adaptivePlan(focus, a, scoreHistory(focus, attempts, a), p)
+  const d = daily(time, exam, bank, a, cards, date, p, strategy)
   const title = 'Daily study · ' + date + ' · ' + exam
   const snapshot = useLiveQuery(
     async () => ({
@@ -155,6 +161,7 @@ function Daily() {
         {date !== day() && (
           <small>Preview for {date}. Practice completed now counts toward today’s history.</small>
         )}
+        {!active && <Recovery plan={strategy} bank={bank} rows={a} runs={attempts} minutes={time} />}
         {d.wordMinutes > 0 && (
           <Link to="/vocabulary">
             Vocabulary retrieval · {d.words.length} due · {d.wordMinutes} min
@@ -208,17 +215,36 @@ function Daily() {
   )
 }
 function Planner() {
-  const p = useProfile(),
+  const runs = useRuns(),
+    p = useProfile(),
     a = useHistory(),
     cards = useCards(),
     stored = useLiveQuery(() => db.tasks.toArray(), [], []),
     today = day(),
     tasks = plan(p, a, stored, today, cards)
+  const strategies = [
+    p.exam,
+    ...(p.mixed ? [p.exam === 'GRE' ? ('TOEFL' as const) : ('GRE' as const)] : []),
+  ].map((exam) => adaptivePlan(exam, a, scoreHistory(exam, runs, a), p))
   return (
     <>
       <Head title="Study planner" sub="Rolling four-week plan · Adjust availability in Settings.">
         <Link to="/settings">Edit availability</Link>
       </Head>
+      {strategies
+        .filter((s) => s.skill || s.plateau)
+        .map((s) => (
+          <section className="panel row spread" key={s.exam}>
+            <b>
+              {s.exam} · {s.pace} · {label(s.skill || s.plateau || '')}
+            </b>
+            <Link to={'/daily?exam=' + s.exam}>
+              {s.pending
+                ? 'Independent reassessment · ' + (s.due || 'today')
+                : 'Review the method and start recovery'}
+            </Link>
+          </section>
+        ))}
       <Weekly rows={a.filter((x) => p.mixed || x.q.exam === p.exam)} tasks={tasks} />
       <div className="panel stack">
         <button

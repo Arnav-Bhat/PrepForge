@@ -12,6 +12,7 @@ import {
   type Exam,
 } from '../domain'
 import { ordinary, eligible, requires } from './skills'
+import { balanced, mixes, type Adaptive } from './recovery'
 import { mastery } from './mastery'
 export const firsts = (a: Result[]) => a.filter((x) => x.total && x.first && !x.assisted)
 export function summary(rows: Result[]) {
@@ -144,6 +145,7 @@ export function daily(
   cards: Card[],
   date = day(),
   profile: Profile = defaults,
+  adaptive?: Adaptive,
 ) {
   const matches = (e: Exam) => focus === 'Mixed' || e === focus
   const rows = history.filter((x) => matches(x.q.exam))
@@ -160,7 +162,7 @@ export function daily(
     return (
       (seen.has(q.id) ? 20 : 0) +
       Math.abs(level - q.difficulty) -
-      (q.skill === gap ? 10 : q.skill === weak ? 6 : 0) -
+      (q.skill === adaptive?.skill ? 12 : q.skill === gap ? 10 : q.skill === weak ? 6 : 0) -
       (preferred.includes(q.section) ? 3 : 0) -
       (profile.confidence[q.section] === 'Low' ? 2 : 0)
     )
@@ -205,10 +207,11 @@ export function daily(
   const deferred: typeof groups = []
   const add = (group: (typeof groups)[number]) => {
     const q = group.items[0]
-    if (group.cost > budget) return
+    if (group.cost > budget) return false
     selected.push(...group.items)
     sections.add(category(q))
     budget -= group.cost
+    return true
   }
   // Do overdue work first, then sample each feasible section before repeating a skill.
   for (const group of groups) {
@@ -216,15 +219,20 @@ export function daily(
     if (group.review < Infinity || !sections.has(category(q))) add(group)
     else deferred.push(group)
   }
-  for (const group of deferred) {
-    const q = group.items[0]
-    if (
-      q.interaction.kind === 'essay' ||
-      (selected.length >= 2 && selected.slice(-2).every((x) => x.skill === q.skill))
-    )
-      continue
-    add(group)
-  }
+  balanced(
+    deferred,
+    mixes[adaptive?.pace ?? 'Normal'],
+    (group) => {
+      const q = group.items[0]
+      if (
+        q.interaction.kind === 'essay' ||
+        (selected.length >= 2 && selected.slice(-2).every((x) => x.skill === q.skill))
+      )
+        return false
+      return add(group)
+    },
+    selected,
+  )
   return {
     items: selected,
     lesson: lessonMinutes ? selected[0]?.lesson : undefined,
@@ -277,8 +285,7 @@ export function estimate(a: Result[], exam: Exam, section: string) {
     self: false,
   }
 }
-export const roundBand = (values: number[]) =>
-  values.length === 4 ? Math.round(values.reduce((a, b) => a + b, 0) / 2) / 2 : undefined
+export { roundBand } from './scores'
 export function patterns(a: Result[]) {
   return unique(a.map((x) => x.q.skill)).flatMap((skill) => {
     const rows = a.filter((x) => x.q.skill === skill && x.total),

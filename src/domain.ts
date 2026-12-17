@@ -197,6 +197,7 @@ export const defaults: Profile = {
 export const Event = z.object({ at: n, kind: id, q: id, value: strings.optional() })
 const certainty = z.union([z.literal(1), z.literal(2), z.literal(3)])
 const coaching = z.object({
+  recovery: z.boolean().optional(),
   kind: z.enum(['diagnostic', 'guided', 'independent', 'checkpoint', 'revision', 'remediation']),
   skill: id,
   origin: s.optional(),

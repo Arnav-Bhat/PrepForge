@@ -1,7 +1,8 @@
 import { day, spec, type Exam, type Profile, type Result, type Run } from '../domain'
 import { levelOf, eligible } from './skills'
 import { grade, hasAnswer } from './grading'
-import { roundBand } from './study'
+export const roundBand = (values: number[]) =>
+  values.length === 4 ? Math.round(values.reduce((a, b) => a + b, 0) / 2) / 2 : undefined
 
 export const sections = (exam: Exam) =>
   exam === 'GRE' ? ['Quant', 'Verbal', 'Writing'] : ['Reading', 'Listening', 'Writing', 'Speaking']
