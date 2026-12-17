@@ -35,6 +35,8 @@ Compared the user’s 61-image set with production renders. Representative origi
 
 Native preview revealed that a hash-only navigation on profile switch could keep the prior learner database open. Reloading the application on a learner change fixed the issue. Native transfer and browser import passed after the change. A saved bookmark and note survived a full close and relaunch of the installed app, remained absent in the other learner, and reappeared on switching back.
 
+The final extracted archive passed cached offline restart, simulated sample playback and discard, timed editor word count and draft restoration, annotated model review, scoring, quiz, dictionary sense saving and JSON export. All 169 entries matched their production hashes.
+
 ## Limits
 
 Practice estimates are provisional. Scripted keyed responses test scoring boundaries. Synthetic audio and rubric selections measure software behavior only. See [scoring assumptions](docs/SCORING_AND_DIAGNOSIS.md) and [release ledger](RELEASE_STATUS.md). No independent item-by-item editorial signoff, score calibration, live cloud-provider evaluation, second Windows host or accessibility certification.
