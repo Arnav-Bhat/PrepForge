@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from 'react'
 import { contextFor } from '../engine/contexts'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Volume2, Bookmark } from 'lucide-react'
+import { Pronounce } from './Voices'
+import { Bookmark } from 'lucide-react'
 import { type Word, day } from '../domain'
 import { db, dictionaryDb } from '../db'
 import { useCards, useProfile, warn, json } from '../store'
@@ -174,20 +175,7 @@ function DictionaryView() {
             <small>
               {w.pos} · Tier {w.tier} {w.gre ? 'GRE' : ''} {w.toefl ? 'TOEFL' : ''}
             </small>
-            <button
-              aria-label="Pronounce word"
-              onClick={() => {
-                const voice = window.speechSynthesis
-                  ?.getVoices()
-                  .find((v) => v.localService && v.lang.startsWith('en'))
-                if (!voice) return warn(Error('No local English voice available.'))
-                const u = new SpeechSynthesisUtterance(w.lemma)
-                u.voice = voice
-                speechSynthesis.speak(u)
-              }}
-            >
-              <Volume2 />
-            </button>
+            <Pronounce text={w.lemma} />
           </div>
           {w.senses.slice(0, lemmaId ? undefined : 1).map((s, i) => {
             const ref = w.id + '|' + i,

@@ -10,7 +10,6 @@ import {
   BookMarked,
   BookA,
   PenLine,
-  Mic,
   Timer,
   ClipboardList,
   History,
@@ -25,7 +24,6 @@ import {
   PanelLeftClose,
   Target,
   GraduationCap,
-  Clock3,
   ListChecks,
   PanelLeftOpen,
   X,
@@ -47,38 +45,35 @@ const Dashboard = lazy(() => import('./features/Dashboard')),
   Study = lazy(() => import('./features/Study')),
   Words = lazy(() => import('./features/Words')),
   Manage = lazy(() => import('./features/Manage'))
+import PageHelp from './PageHelp'
 const groups = [
   [
-    'Workspace',
+    'Study',
     ['dashboard', 'Dashboard', LayoutDashboard],
     ['daily', 'Daily study', CalendarDays],
     ['planner', 'Study planner', ListChecks],
-    ['knowledge', 'Knowledge map', ChartNoAxesCombined],
-    ['analytics', 'Analytics', ChartNoAxesCombined],
   ],
   [
     'Learn',
     ['tutor', 'Personal tutor', GraduationCap],
     ['learn', 'Playbook', BookOpen],
-    ['curriculum', 'Curriculum', GraduationCap],
     ['vocabulary', 'Vocabulary', Layers],
     ['dictionary', 'Dictionary', BookA],
   ],
   [
     'Practise',
-    ['practice', 'Practice', Target],
-    ['quiz', 'Quiz builder', Clock3],
+    ['practice', 'Practice & quiz', Target],
     ['sectional', 'Section tests', Timer],
     ['mocks', 'Full mocks', ClipboardList],
     ['lab', 'Language lab', PenLine],
-    ['writing', 'Writing lab', PenLine],
-    ['speaking', 'Speaking lab', Mic],
   ],
   [
     'Review',
     ['review', 'History', History],
     ['mistakes', 'Mistakes', NotebookPen],
     ['library', 'Library', BookMarked],
+    ['knowledge', 'Knowledge map', ChartNoAxesCombined],
+    ['analytics', 'Analytics', ChartNoAxesCombined],
     ['content-packs', 'Content packs', Boxes],
   ],
 ] as const
@@ -91,17 +86,45 @@ function Shell() {
       async () =>
         (await db.runs.where('state').anyOf(['active', 'instructions']).filter(strict).first()) ?? null,
     )
+  const page = path.split('/')[1],
+    resultId = page === 'results' ? path.split('/')[2] : ''
+  const fixed = useLiveQuery(
+    async () => (resultId ? (await db.runs.get(resultId))?.exam : undefined),
+    [resultId],
+  )
+  const lesson = library((s) => s.lessons.find((l) => l.id === path.split('/')[2]))
+  const scoped =
+    [
+      'dashboard',
+      'planner',
+      'tutor',
+      'learn',
+      'vocabulary',
+      'practice',
+      'quiz',
+      'sectional',
+      'mocks',
+      'lab',
+      'writing',
+      'knowledge',
+      'analytics',
+    ].includes(page) && !lesson
+  const activeRoute = page === 'quiz' ? 'practice' : ['writing', 'speaking'].includes(page) ? 'lab' : page
   const solo = path.startsWith('/exam/')
   useEffect(() => {
     document.documentElement.dataset.theme = p.theme
   }, [p.theme])
   useEffect(() => {
     window.scrollTo(0, 0)
+    document.querySelector('nav a.active')?.scrollIntoView({ block: 'nearest' })
     if (ui.getState().drawer) toggle()
   }, [path, toggle])
   useEffect(() => {
     const close = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && ui.getState().drawer) toggle()
+      if (e.key === 'Escape' && ui.getState().drawer) {
+        toggle()
+        document.querySelector<HTMLButtonElement>('[aria-label="Navigation"]')?.focus()
+      }
     }
     window.addEventListener('keydown', close)
     return () => window.removeEventListener('keydown', close)
@@ -130,15 +153,31 @@ function Shell() {
         </div>
         <nav>
           {groups.map(([name, ...items]) => (
-            <div key={name}>
-              <small>{name}</small>
+            <details
+              key={name}
+              open={
+                small ||
+                items.some(([to]) => to === activeRoute) ||
+                localStorage.getItem('nav-' + name) !== 'closed'
+              }
+              onToggle={(e) => {
+                if (!small) localStorage.setItem('nav-' + name, e.currentTarget.open ? 'open' : 'closed')
+              }}
+            >
+              <summary>{name}</summary>
               {items.map(([to, title, Icon]) => (
-                <NavLink key={to} title={title} to={'/' + to}>
+                <NavLink
+                  key={to}
+                  className={to === activeRoute ? 'active' : ''}
+                  aria-label={title}
+                  title={title}
+                  to={'/' + to}
+                >
                   <Icon />
                   <span>{title}</span>
                 </NavLink>
               ))}
-            </div>
+            </details>
           ))}
         </nav>
         <NavLink className="settings" to="/settings" title="Settings">
@@ -157,13 +196,27 @@ function Shell() {
                 <PanelLeftOpen />
               </button>
             )}
-            <div className="switch">
-              {(['GRE', 'TOEFL'] as const).map((exam) => (
-                <button key={exam} aria-pressed={p.exam === exam} onClick={() => save({ ...p, exam })}>
-                  {exam === 'GRE' ? 'GRE' : 'TOEFL iBT'}
-                </button>
-              ))}
-            </div>
+            {scoped ? (
+              <div className="switch" aria-label="Active exam">
+                {(['GRE', 'TOEFL'] as const).map((exam) => (
+                  <button key={exam} aria-pressed={p.exam === exam} onClick={() => save({ ...p, exam })}>
+                    {exam === 'GRE' ? 'GRE' : 'TOEFL iBT'}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <strong className="scope">
+                {fixed ||
+                  lesson?.exam ||
+                  (page === 'speaking'
+                    ? 'TOEFL · Speaking'
+                    : page === 'daily'
+                      ? 'Daily agenda'
+                      : page === 'results'
+                        ? 'Assessment'
+                        : 'Shared workspace')}
+              </strong>
+            )}
           </div>
           <div className="row">
             <span className="desktop row muted">
@@ -183,11 +236,22 @@ function Shell() {
               {p.theme === 'dark' ? <Sun /> : <Moon />}
             </button>
             <Link className="avatar" aria-label="Profile" to="/settings">
-              {p.name ? p.name.charAt(0).toUpperCase() : <GraduationCap />}
+              {p.name.trim() ? (
+                p.name
+                  .trim()
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((x) => x[0])
+                  .join('')
+                  .toUpperCase()
+              ) : (
+                <GraduationCap />
+              )}
             </Link>
           </div>
         </header>
-        <main key={path + p.exam}>
+        <main key={path + (scoped ? p.exam : '')} data-page={page}>
+          <PageHelp page={page} />
           <Routes>
             <Route path="/studio" element={<Studio />} />
             <Route path="/dashboard" element={<Dashboard />} />
@@ -195,7 +259,8 @@ function Shell() {
             <Route path="/knowledge" element={<Knowledge />} />
             <Route path="/tutor/:lessonId?" element={<Tutor />} />
             <Route path="/learn/:lessonId?" element={<Learn />} />
-            <Route path="/curriculum" element={<Learn />} />
+            <Route path="/curriculum" element={<Navigate replace to="/learn" />} />
+            <Route path="/labs" element={<Navigate replace to="/lab" />} />
             <Route path="/results/:sessionId" element={<Results />} />
             <Route path="/review" element={<Reports />} />
             {['practice', 'quiz', 'writing', 'speaking'].map((x) => (

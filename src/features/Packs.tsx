@@ -25,7 +25,9 @@ export function Storage() {
     </p>
   )
 }
+import { useVoices } from './Voices'
 export function Packs() {
+  const voices = useVoices()
   const { bank, builtins, quarantine, lessons, forms } = library(),
     packs = useLiveQuery(() => db.packs.toArray(), [], []),
     [status, set] = useState(''),
@@ -101,9 +103,7 @@ export function Packs() {
               ? 'Installed'
               : 'Preparing or unavailable in development'}
           <br />
-          Local English voices ·{' '}
-          {window.speechSynthesis?.getVoices().filter((v) => v.localService && v.lang.startsWith('en'))
-            .length || 0}
+          Local English voices · {voices.length} detected · <Link to="/settings#devices">Test playback</Link>
           <br />
           Recording ·{' '}
           {window.MediaRecorder && navigator.mediaDevices ? 'Supported, permission required' : 'Unavailable'}

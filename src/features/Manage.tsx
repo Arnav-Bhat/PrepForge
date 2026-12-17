@@ -1,4 +1,4 @@
-import { useLocation } from 'react-router-dom'
+import { useLocation, Link } from 'react-router-dom'
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
@@ -11,9 +11,12 @@ import { Preflight } from './Media'
 import { backup, restore, download, previewBackup } from '../backup'
 import { Packs, Storage } from './Packs'
 import { AISettings } from './AI'
-import { disclaimer } from '../App'
+import { MicCheck, Recording } from './Media'
+import { label } from '../domain'
 function Preferences() {
   const p = useProfile(),
+    runs = useLiveQuery(() => db.runs.toArray(), [], []),
+    [tested, ready] = useState(false),
     [replace, set] = useState(false),
     [msg, say] = useState(''),
     recordings = useLiveQuery(() => db.audio.toCollection().primaryKeys(), [], [])
@@ -53,24 +56,29 @@ function Preferences() {
   }
   return (
     <>
-      <Head
-        title="Settings"
-        sub={'PrepForge 1.1.0 · ' + p.exam + ' · Settings and backups apply to the current learner.'}
-      />
+      <Head title="Settings" sub={'PrepForge 1.1.0 · Changes save to the current learner.'} />
       <Profiles />
-      <details className="panel">
-        <summary>Getting started and device checks</summary>
-        <p>
-          Start a Tutor diagnostic, then open the recommended lesson. Practice offers help. Strict mocks lock
-          each section and hide feedback until the end. Reserve protected forms for readiness checks.
-        </p>
-        <p>
-          Open Content packs to check offline readiness and install the full dictionary. Keep the site address
-          unchanged and make a backup before clearing browser storage.
-        </p>
-        <Preflight speaking ready={() => {}} />
-      </details>
-      <section className="panel stack">
+      <div className="row">
+        <a
+          className="button"
+          href="#goals"
+          onClick={(e) => {
+            e.preventDefault()
+            document.getElementById('goals')?.scrollIntoView()
+          }}
+        >
+          Goals & schedule
+        </a>
+        <button onClick={() => document.getElementById('devices')?.scrollIntoView()}>
+          Audio & microphone
+        </button>
+        <Link className="button" to="/content-packs">
+          Offline content
+        </Link>
+        <button onClick={() => document.getElementById('backup')?.scrollIntoView()}>Backup & restore</button>
+        <button onClick={() => document.getElementById('provider')?.scrollIntoView()}>Optional AI</button>
+      </div>
+      <section id="goals" className="panel stack">
         <h2>Study profile</h2>
         <div className="grid3">
           <label>
@@ -89,6 +97,29 @@ function Preferences() {
             options={['5', '10', '15', '20', '30']}
             set={(x) => edit({ quota: +x })}
           />
+        </div>
+        <h3>Exam goals</h3>
+        <div className="row">
+          {(['GRE', 'TOEFL'] as const).map((exam) => (
+            <button
+              key={exam}
+              aria-pressed={p.exam === exam}
+              className={p.exam === exam ? 'selected' : ''}
+              onClick={() => edit({ exam })}
+            >
+              {exam} focus
+            </button>
+          ))}
+          <label className="row">
+            <input type="checkbox" checked={p.mixed} onChange={() => edit({ mixed: !p.mixed })} /> Alternate
+            GRE and TOEFL
+          </label>
+        </div>
+        <small>
+          Leave dates blank until decided. GRE accepts 260–340 or section goals such as Q165 V155. TOEFL uses
+          1–6 in half bands or a legacy goal above 6 through 120.
+        </small>
+        <div className="grid2">
           {['GRE', 'TOEFL'].map((x) => (
             <label key={x}>
               {x} date
@@ -110,6 +141,16 @@ function Preferences() {
               />
             </label>
           ))}
+        </div>
+        {p.targets.TOEFL && (
+          <small>
+            {Number(p.targets.TOEFL) > 6
+              ? 'Legacy TOEFL target · approximate comparison only'
+              : 'Current TOEFL band target'}
+          </small>
+        )}
+        <h3>Weekly schedule</h3>
+        <div className="grid2">
           {(['minutes', 'max'] as const).map((x) => (
             <label key={x}>
               {x === 'minutes' ? 'Daily minutes' : 'Maximum session minutes'}
@@ -122,22 +163,28 @@ function Preferences() {
               />
             </label>
           ))}
-          {['Quant', 'Verbal', 'Reading', 'Listening', 'Speaking', 'Writing'].map((x) => (
-            <Pick
-              key={x}
-              name={x + ' confidence'}
-              value={p.confidence[x] || ''}
-              any="Unsure"
-              options={['Low', 'Moderate', 'High']}
-              set={(v) => edit({ confidence: { ...p.confidence, [x]: v } })}
-            />
-          ))}
         </div>
+        <details>
+          <summary>Current confidence by section</summary>
+          <div className="grid3">
+            {['Quant', 'Verbal', 'Reading', 'Listening', 'Speaking', 'Writing'].map((x) => (
+              <Pick
+                key={x}
+                name={x + ' confidence'}
+                value={p.confidence[x] || ''}
+                any="Unsure"
+                options={['Low', 'Moderate', 'High']}
+                set={(v) => edit({ confidence: { ...p.confidence, [x]: v } })}
+              />
+            ))}
+          </div>
+        </details>
         <div className="row">
           Rest days
           {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((x, i) => (
             <button
               key={x}
+              aria-pressed={p.rest.includes(i)}
               className={p.rest.includes(i) ? 'selected' : ''}
               onClick={() =>
                 edit({ rest: p.rest.includes(i) ? p.rest.filter((r) => r !== i) : [...p.rest, i] })
@@ -148,10 +195,6 @@ function Preferences() {
           ))}
         </div>
         <label className="row">
-          <input type="checkbox" checked={p.mixed} onChange={() => edit({ mixed: !p.mixed })} /> Alternate GRE
-          and TOEFL
-        </label>
-        <label className="row">
           <input
             type="checkbox"
             checked={p.intensity === 0.5}
@@ -160,6 +203,7 @@ function Preferences() {
           Half workload
         </label>
         <button
+          className="primary"
           onClick={() => {
             edit({})
             ui.getState().alert('Profile saved on this device.')
@@ -168,7 +212,13 @@ function Preferences() {
           Save profile
         </button>
       </section>
-      <section className="panel stack">
+      <section className="panel stack" id="devices">
+        <h2>Audio & devices</h2>
+        <Preflight speaking ready={ready} />
+        {tested && <small className="good">Speaker check confirmed</small>}
+        <MicCheck />
+      </section>
+      <section id="backup" className="panel stack">
         <h2>Data and recovery</h2>
         <Storage />
         <p>
@@ -198,29 +248,47 @@ function Preferences() {
           />
         </label>
         <p role="status">{msg}</p>
-        {recordings.map((id) => (
-          <div className="row" key={id}>
-            <button
-              onClick={async () => {
-                const row = await db.audio.get(id)
-                if (row)
-                  download(
-                    id.replaceAll('/', '-') + (row.blob.type.includes('mp4') ? '.mp4' : '.webm'),
-                    row.blob,
-                  )
-              }}
-            >
-              Download {id.slice(-12)}
-            </button>
-            <button
-              onClick={() => {
-                if (confirm('Delete this recording?')) void db.audio.delete(id)
-              }}
-            >
-              Delete audio
-            </button>
-          </div>
-        ))}
+        <h3>Recordings · {recordings.length}</h3>
+        {recordings.map((id) => {
+          const run = runs.find((r) => r.pool.some((q) => r.answers[q.id]?.[0] === id)),
+            q = run?.pool.find((q) => run.answers[q.id]?.[0] === id)
+          return (
+            <div className="row line" key={id}>
+              <strong>
+                {q
+                  ? label(q.type) + ' · ' + new Date(run!.updated).toLocaleString()
+                  : 'Archived speaking response'}
+              </strong>
+              <Recording id={id} locked />
+              <button
+                onClick={async () => {
+                  const row = await db.audio.get(id)
+                  if (row)
+                    download(
+                      id.replaceAll('/', '-') + (row.blob.type.includes('mp4') ? '.mp4' : '.webm'),
+                      row.blob,
+                    )
+                }}
+              >
+                Download audio
+              </button>
+              <button
+                onClick={() => {
+                  if (confirm('Delete this recording?')) void db.audio.delete(id)
+                }}
+              >
+                Delete audio
+              </button>
+            </div>
+          )
+        })}
+      </section>
+      <div id="provider">
+        <AISettings />
+      </div>
+      <details className="panel">
+        <summary className="bad">Danger zone · clear local learner data</summary>
+        <p>Export your progress and recordings first. Clearing progress also resets settings.</p>
         <div className="row">
           {['Progress', 'Recordings', 'All learner data'].map((x) => (
             <button
@@ -254,9 +322,7 @@ function Preferences() {
             </button>
           ))}
         </div>
-      </section>
-      <AISettings />
-      <p>{disclaimer}</p>
+      </details>
     </>
   )
 }

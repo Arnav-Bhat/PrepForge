@@ -14,6 +14,21 @@ export function numeric(x: string, y: string) {
 }
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i])
 export const hasAnswer = (v: string[] = []) => v.some((x) => x?.trim() && x !== '/')
+export function responseState(q: Q, v: string[] = []) {
+  if (!hasAnswer(v)) return 'Unanswered'
+  const i = q.interaction
+  const partial =
+    i.kind === 'words' || i.kind === 'blanks'
+      ? q.answer.some(
+          (expected, j) => !v[j]?.trim() || (i.kind === 'words' && v[j].trim().length !== expected.length),
+        )
+      : i.kind === 'tokens'
+        ? v.length < i.tokens.length
+        : i.kind === 'fraction'
+          ? v[0].split('/').filter(Boolean).length !== 2
+          : q.type === 'equivalence' && v.length !== 2
+  return partial ? 'Partial' : 'Answered'
+}
 const graders: Record<Q['interaction']['kind'], (q: Q, v: string[]) => number> = {
   single: (q, v) => +same(q.answer, v),
   sentence: (q, v) => +same(q.answer, v),

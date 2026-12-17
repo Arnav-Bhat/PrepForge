@@ -212,6 +212,9 @@ export async function update(
       record('transcript')
     } else if (action === 'audio' && q.audio) {
       if (strict(r) && r.audio[q.audio.id]) invalid()
+      if (media === 'done' && !strict(r))
+        for (const item of r.pool)
+          if (item.audio?.id === q.audio.id) r.hints[item.id] = Math.max(1, r.hints[item.id] || 0)
       r.audio[q.audio.id] = 'playing'
       record('audio started')
     } else if (action === 'played' && q.audio) {

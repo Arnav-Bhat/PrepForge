@@ -9,6 +9,8 @@ export const help = [
   'Solution revealed',
 ]
 export const causes = {
+  spelling_error:
+    'Read the whole sentence. Predict the word from its role, then join the printed prefix and your letters and check the spelling.',
   concept_gap: 'Rebuild the rule from a worked example. Explain why each operation or inference is allowed.',
   prerequisite_gap: 'Check the preceding skill before retrying the original task.',
   formula_recall: 'Write the relationship in symbols and label the units before substitution.',
@@ -32,6 +34,8 @@ export const causes = {
   inefficient: 'Compare both solution paths and count the operations saved.',
 }
 export function intervention(cause: string, q: Q) {
+  if (q.type === 'words' && ['spelling_error', 'grammar_error', 'misread'].includes(cause))
+    return causes.spelling_error
   return causes[cause as keyof typeof causes] || q.quality?.misconception || q.fast
 }
 export function explainCause(

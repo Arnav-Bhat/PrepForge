@@ -5,45 +5,14 @@ import { db } from '../db'
 import { type Run, type Q, current, spec, strict } from '../domain'
 import { type Action } from '../engine/session'
 import { warn } from '../store'
-function voices() {
-  return window.speechSynthesis?.getVoices().filter((v) => v.localService && /^en/i.test(v.lang)) || []
-}
-export async function speak(turns: string[], speed = 1, signal?: AbortSignal) {
-  const available = voices()
-  if (!available.length)
-    throw Error('No local English voice. Install an English voice or use transcript practice.')
-  for (const [i, text] of turns.entries())
-    await new Promise<void>((resolve, reject) => {
-      if (signal?.aborted) return reject(Error('Playback cancelled.'))
-      const u = new SpeechSynthesisUtterance(text)
-      u.voice = available[i % available.length]
-      u.rate = speed
-      const interrupt = () => {
-        finish(Error('Speech interrupted. Check voice settings.'))
-        speechSynthesis.cancel()
-      }
-      const timeout = window.setTimeout(interrupt, 15000 + (1200 * text.split(/\s+/).length) / speed)
-      const finish = (error?: unknown) => {
-        clearTimeout(timeout)
-        signal?.removeEventListener('abort', interrupt)
-        if (error) reject(error)
-        else resolve()
-      }
-      signal?.addEventListener('abort', interrupt)
-      u.onend = () => finish()
-      u.onerror = () => finish(Error('Speech interrupted. Check voice settings.'))
-      try {
-        speechSynthesis.speak(u)
-      } catch (error) {
-        finish(error)
-      }
-    })
-}
+import { VoicePicker, speak, device } from './Voices'
+export { speak } from './Voices'
 async function mic() {
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)
     throw Error('Recording unavailable. Use HTTPS or localhost in a compatible browser.')
   try {
-    return await navigator.mediaDevices.getUserMedia({ audio: true })
+    const id = device()
+    return await navigator.mediaDevices.getUserMedia({ audio: id ? { deviceId: { ideal: id } } : true })
   } catch {
     throw Error('Microphone unavailable. Check permission and the connected device, then retry.')
   }
@@ -70,7 +39,14 @@ export function Preflight({ speaking, ready }: { speaking: boolean; ready: (v: b
   return (
     <section className="well stack">
       <h3>Audio preflight</h3>
-      <p role="status">{message}</p>
+      <VoicePicker
+        disabled={testing}
+        reset={() => {
+          ready(false)
+          set('Test the updated selection before starting.')
+        }}
+      />
+      <p role="status">{testing ? 'Checking local playback…' : message}</p>
       <button
         disabled={testing}
         onClick={async () => {
@@ -94,7 +70,16 @@ export function Preflight({ speaking, ready }: { speaking: boolean; ready: (v: b
                 (speaking ? ' and microphone opened.' : '.') +
                 ' Confirm you heard the voice.',
             )
-            ready(confirm('Did you hear the test sentence clearly?'))
+            const heard = confirm('Did you hear the test sentence clearly?')
+            ready(heard)
+            set(
+              heard
+                ? 'Playback confirmed' +
+                    (speaking
+                      ? ' · microphone opened. Test an actual recording below or in speaking practice.'
+                      : '.')
+                : 'No sound confirmed. Check your output device, volume and voice, then test again.',
+            )
           } catch (error) {
             if (controller.signal.aborted) return
             ready(false)
@@ -289,7 +274,7 @@ export function Media({
         await act('audio', [q.id])
         if (signal.aborted) return
         setPhase('playing')
-        await speak(clip.turns, clip.rate * speed, signal)
+        await speak(clip.turns, clip.rate * speed, signal, clip.voices)
         if (signal.aborted) return
         await act('played', [q.id])
         if (signal.aborted) return
@@ -325,6 +310,14 @@ export function Media({
   const capturing = phase === 'recording'
   return (
     <div className="well stack">
+      <p>
+        {record
+          ? q.type === 'repeat'
+            ? 'Listen, then repeat the sentence exactly.'
+            : 'Listen to the question and give a specific answer.'
+          : 'Listen for the main idea and supporting details.'}{' '}
+        {exam ? 'One playback only.' : 'Replay and transcript use count as assistance.'}
+      </p>
       <p role="status">
         {capturing
           ? 'Recording…'
@@ -336,15 +329,28 @@ export function Media({
                 ? 'Saving recording…'
                 : state === 'done'
                   ? 'Playback complete'
-                  : 'Audio prompt'}{' '}
+                  : state === 'failed'
+                    ? 'Media interrupted'
+                    : 'Audio prompt'}{' '}
         {(capturing || (exam && !record && state === 'done')) && Math.max(0, left) + 's'}
       </p>
       {problem && <p role="alert">{problem}</p>}
+      {!exam && capturing && (
+        <button
+          onClick={() => {
+            close()
+            idle()
+            setProblem('Take cancelled. You can record again.')
+          }}
+        >
+          Cancel take
+        </button>
+      )}
       {!exam && (
         <>
           <div className="row">
             <button disabled={phase !== 'idle'} onClick={() => begin(true)}>
-              {state ? 'Replay' : 'Play audio'}
+              {state === 'failed' ? 'Retry playback' : state === 'done' ? 'Replay' : 'Play audio'}
             </button>
             <label>
               Speed
@@ -395,4 +401,113 @@ export function Media({
 }
 export function openTime(q: Q) {
   return q.type === 'interview' ? spec.estimates.interviewSeconds : q.target
+}
+
+export function MicCheck() {
+  const [state, set] = useState(''),
+    [url, play] = useState('')
+  const active = useRef<MediaRecorder | null>(null)
+  const live = useRef(false)
+  const timer = useRef<number>(0)
+  useEffect(() => {
+    live.current = true
+    return () => {
+      live.current = false
+      window.clearTimeout(timer.current)
+      release(active.current?.stream)
+      active.current = null
+    }
+  }, [])
+  useEffect(
+    () => () => {
+      if (url) URL.revokeObjectURL(url)
+    },
+    [url],
+  )
+  async function take() {
+    let stream: MediaStream | undefined
+    try {
+      set('Requesting permission…')
+      stream = await mic()
+      if (!live.current) {
+        release(stream)
+        return
+      }
+      const rec = makeRecorder(stream)
+      active.current = rec
+      const chunks: Blob[] = []
+      rec.ondataavailable = (e) => {
+        if (e.data.size) chunks.push(e.data)
+      }
+      rec.onstop = () => {
+        release(rec.stream)
+        if (active.current !== rec || !live.current) return
+        active.current = null
+        clearTimeout(timer.current)
+        if (!chunks.length) {
+          set('No audio received. Check the microphone and try again.')
+          return
+        }
+        play(URL.createObjectURL(new Blob(chunks, { type: rec.mimeType })))
+        set('Play the sample and check that your voice is clear.')
+      }
+      rec.onerror = () => {
+        release(rec.stream)
+        active.current = null
+        set('Recording failed. Check your input device.')
+      }
+      rec.start()
+      set('Recording sample…')
+      timer.current = window.setTimeout(() => {
+        if (rec.state === 'recording') rec.stop()
+      }, 5000)
+    } catch (e) {
+      release(stream)
+      active.current = null
+      set((e as Error).message)
+    }
+  }
+  return (
+    <div className="stack">
+      <h3>Test your microphone</h3>
+      <p>
+        Say one sentence for up to five seconds. This sample stays in memory and is discarded when you leave.
+      </p>
+      <div className="row">
+        {active.current ? (
+          <button
+            onClick={() => {
+              if (active.current?.state === 'recording') active.current.stop()
+            }}
+          >
+            Finish sample
+          </button>
+        ) : (
+          <button
+            disabled={state.startsWith('Requesting')}
+            onClick={() => {
+              play('')
+              void take()
+            }}
+          >
+            Record a test sentence
+          </button>
+        )}
+        {url && (
+          <>
+            <audio controls aria-label="Microphone sample" src={url} />
+            <button
+              onClick={() => {
+                play('')
+                set('')
+              }}
+            >
+              Discard sample
+            </button>
+          </>
+        )}
+        <small role="status">{state}</small>
+      </div>
+    </div>
+  )
 }

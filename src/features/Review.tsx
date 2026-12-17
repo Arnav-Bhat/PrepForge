@@ -16,7 +16,7 @@ import { Lookup } from './Lookup'
 import { AIReview } from './AI'
 import { Recording } from './Media'
 import { Scores } from './Study'
-import { DataView } from './Inputs'
+import { DataView, Restored } from './Inputs'
 export function Notes({ id }: { id: string }) {
   const note = useLiveQuery(() => db.notes.get(id), [id])
   return (
@@ -61,19 +61,23 @@ export function Feedback({ q, v, result }: { q: Q; v: string[]; result?: Result 
         {total ? points + ' / ' + total : ''}
       </h3>
       {q.audio && <p>Transcript · {q.audio.turns.join(' ')}</p>}
-      {q.interaction.kind !== 'record' && (
+      {q.type === 'words' && <Restored q={q} v={v} />}
+      {q.type !== 'words' && q.interaction.kind !== 'record' && (
         <div className="prose">
           <b>Your answer</b> · {display(q, v)}
         </div>
       )}
       {total > 0 && (
         <>
-          <div>
-            <b>Correct answer</b> · {display(q, q.answer)}
-          </div>
-          {result && (
+          {q.type !== 'words' && (
+            <div>
+              <b>Correct answer</b> · {display(q, q.answer)}
+            </div>
+          )}
+          {result && points < total && (
             <div className="well">
-              <b>Likely cause · {label(d.cause)}</b>
+              <b>Likely cause · {label(correction || d.cause)}</b>
+              <small> · A hypothesis from this response. Correct it below.</small>
               <p>{d.evidence.join(' ')}</p>
               <p>
                 {help[result.hintLevel ?? (result.assisted ? 1 : 0)]} · {d.confidence}
@@ -82,7 +86,10 @@ export function Feedback({ q, v, result }: { q: Q; v: string[]; result?: Result 
                 <small>Other possibilities · {result.diagnosis.alternatives.map(label).join(', ')}</small>
               ) : null}
               <p>
-                <b>Next step</b> · {result.diagnosis.intervention || intervention(d.cause, q)}
+                <b>Next step</b> ·{' '}
+                {q.type === 'words'
+                  ? intervention(correction || d.cause, q)
+                  : result.diagnosis.intervention || intervention(d.cause, q)}
               </p>
               <label>
                 My assessment
@@ -106,14 +113,18 @@ export function Feedback({ q, v, result }: { q: Q; v: string[]; result?: Result 
           {d.why && <p>Why it was tempting · {d.why}</p>}
         </>
       )}
-      <div>
-        <b>Method</b>
-        <p>{q.explanation}</p>
-      </div>
-      <div>
-        <b>Fast method</b>
-        <p>{q.fast}</p>
-      </div>
+      {q.type !== 'words' && (
+        <div>
+          <b>Method</b>
+          <p>{q.explanation}</p>
+        </div>
+      )}
+      {q.fast !== q.explanation && (
+        <div>
+          <b>Fast method</b>
+          <p>{q.fast}</p>
+        </div>
+      )}
       {total > 0 && (
         <details className="well">
           <summary>Reasoning and alternatives · {q.target} s</summary>
@@ -132,14 +143,6 @@ export function Feedback({ q, v, result }: { q: Q; v: string[]; result?: Result 
               · {q.answer.includes(o.id) ? 'Fits' : 'Rejected'} · {o.why}
             </p>
           ))}
-          {q.interaction.kind === 'words' &&
-            q.interaction.prefixes.map((prefix, i) => (
-              <p key={i}>
-                {prefix}
-                {v[i] || '…'} → {prefix}
-                {q.answer[i]}
-              </p>
-            ))}
           {q.interaction.kind === 'tokens' &&
             q.interaction.orders.map((ids, i) => <p key={i}>Accepted · {display(q, ids)}</p>)}
         </details>
@@ -321,7 +324,8 @@ export default function Results() {
   const runs = useRuns(),
     history = useHistory()
   const [params] = useSearchParams()
-  const [selected, set] = useState<number>()
+  const [selected, set] = useState<number>(),
+    [missed, filter] = useState(false)
   const pos =
       selected ??
       Math.max(
@@ -342,6 +346,10 @@ export default function Results() {
     wrong = a.filter((y) => y.points < y.total && byId.get(y.q.id)?.version === y.q.version)
   return (
     <>
+      <small>
+        {r.exam} · {a.length} screens · {Math.round(a.reduce((n, y) => n + y.seconds, 0))} seconds ·{' '}
+        {a.filter((y) => !y.value.some(Boolean)).length} omitted
+      </small>
       <Head
         title={r.title + ' results'}
         sub={
@@ -400,17 +408,51 @@ export default function Results() {
           ))}
         </div>
         <div className="row">
-          {a.map((y, i) => (
+          {a.some((y) => y.points < y.total) && (
             <button
-              key={y.id}
-              className={
-                (pos === i ? 'selected ' : '') + (y.total ? (y.points === y.total ? 'good' : 'bad') : '')
-              }
-              onClick={() => set(i)}
+              aria-pressed={missed}
+              onClick={() => {
+                filter(!missed)
+                if (!missed) set(a.findIndex((y) => y.points < y.total))
+              }}
             >
-              {i + 1} {y.total ? (y.points === y.total ? '✓' : '×') : '○'}
+              {missed ? 'Show all' : 'Review missed'}
             </button>
-          ))}
+          )}
+          {a.map((y, i) =>
+            missed && y.points === y.total ? null : (
+              <button
+                aria-current={pos === i ? 'step' : undefined}
+                title={
+                  !y.total
+                    ? 'Self-review'
+                    : !y.value.some(Boolean)
+                      ? 'Omitted'
+                      : y.points === y.total
+                        ? 'Correct'
+                        : y.points
+                          ? 'Partial credit'
+                          : 'Incorrect'
+                }
+                key={y.id}
+                className={
+                  (pos === i ? 'selected ' : '') + (y.total ? (y.points === y.total ? 'good' : 'bad') : '')
+                }
+                onClick={() => set(i)}
+              >
+                {i + 1}{' '}
+                {y.total
+                  ? y.points === y.total
+                    ? '✓'
+                    : !y.value.some(Boolean)
+                      ? '–'
+                      : y.points
+                        ? '◐'
+                        : '×'
+                  : '○'}
+              </button>
+            ),
+          )}
         </div>
         <small>
           {x.q.exam} / {x.q.section} · {label(x.q.skill)} ·{' '}
@@ -419,7 +461,7 @@ export default function Results() {
         </small>
         <p className="prose">{x.q.passage}</p>
         <DataView q={x.q} />
-        <h2>{x.q.stem}</h2>
+        <h2>{x.q.type === 'words' ? 'Complete the Words' : x.q.stem}</h2>
         <Feedback key={x.id} result={x} q={x.q} v={x.value} />
       </div>
     </>

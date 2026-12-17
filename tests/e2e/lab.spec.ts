@@ -37,6 +37,8 @@ test('offline rubric, revision, timed writing tasks, Build a Sentence and a fail
   await response.fill(draft + ' For example, my class revised a history project twice.')
   await page.getByText('Submit section').click()
   await expect(page.getByText(/Compare draft/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'TOEFL iBT' })).toHaveCount(0)
+  await page.goto('/lab')
   await page.getByRole('button', { name: 'TOEFL iBT' }).click()
   await expect(page.getByRole('button', { name: 'TOEFL iBT' })).toHaveAttribute('aria-pressed', 'true')
   await task(page, 'email', 'Dear Coordinator, I need help with the appointment. Thank you, Sam.')

@@ -7,7 +7,8 @@ async function open(page: Page, path: string, toefl = false) {
   page.on('dialog', (d) => d.accept())
   await page.goto(path)
   await page.locator('main h1').waitFor()
-  if (toefl) {
+  if (path === '/speaking') await expect(page.locator('.scope')).toContainText('TOEFL')
+  else if (toefl) {
     await page.getByRole('button', { name: 'TOEFL iBT' }).click()
     await expect(page.getByRole('button', { name: 'TOEFL iBT' })).toHaveAttribute('aria-pressed', 'true')
   }
@@ -24,7 +25,8 @@ test('theme, verbal blanks, GRE essay and durable JSON export', async ({ page })
   await expect(page.getByText('Correct answer', { exact: true })).toBeVisible()
   await page.getByText('Submit section').click()
   await page.waitForURL('**/results/**')
-  await navigate(page, 'Writing lab')
+  await navigate(page, 'Language lab')
+  await page.getByRole('link', { name: 'Choose a writing prompt' }).click()
   await page.getByText('Start session').click()
   await page.locator('textarea').first().fill('A policy can serve more than one community.')
   await page.getByText('Submit section').click()

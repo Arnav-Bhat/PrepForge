@@ -21,6 +21,10 @@ async function open(page: Page, path: string) {
   })
   await page.goto(path)
   await page.locator('main h1').waitFor()
+  if (path === '/speaking') {
+    await expect(page.locator('.scope')).toContainText('TOEFL')
+    return
+  }
   const toefl = page.getByRole('button', { name: 'TOEFL iBT' })
   await toefl.click()
   await expect(toefl).toHaveAttribute('aria-pressed', 'true')

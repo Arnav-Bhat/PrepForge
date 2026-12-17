@@ -908,3 +908,382 @@ a.primary:not(.button) {
 a.primary:focus-visible {
   outline-offset: 4px;
 }
+
+/* Student workspace */
+body {
+  font-size: 15.5px;
+  line-height: 1.58;
+}
+h1 {
+  font-size: clamp(25px, 2.15vw, 32px);
+}
+h2 {
+  line-height: 1.35;
+}
+small,
+.fine,
+.badge,
+.metrics small,
+.top .muted {
+  font-size: 13px;
+}
+label,
+legend,
+button,
+.button,
+.top button,
+aside a {
+  font-size: 14px;
+}
+select,
+textarea,
+input:not([type='checkbox'], [type='radio']) {
+  font-size: 15px;
+}
+select,
+.row > label,
+fieldset,
+audio,
+article,
+button,
+details {
+  max-width: 100%;
+  min-width: 0;
+}
+label,
+button,
+h2,
+h3 {
+  overflow-wrap: anywhere;
+}
+.stack > button:not(.choice),
+.panel > button {
+  align-self: flex-start;
+  max-width: 100%;
+}
+.stack > button.choice {
+  justify-content: flex-start;
+  text-align: left;
+}
+.panel > .well,
+.feedback .well {
+  box-shadow: none;
+  border: 0;
+}
+.panel .panel {
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+[data-theme='dark'] {
+  --surface: #1c2032;
+  --bg: #101320;
+  --line: #3a415c;
+  --dim: #c0c6dc;
+  --soft: #38315f;
+}
+.top,
+.brand {
+  height: 64px;
+  min-height: 64px;
+}
+nav summary {
+  font-size: 13px;
+  color: var(--dim);
+  padding: 10px 8px 4px;
+}
+nav details[open] > summary {
+  color: var(--dim);
+  margin: 0;
+}
+nav details:has(.active) > summary {
+  color: var(--accent);
+}
+nav a {
+  min-height: 40px;
+  padding: 7px 12px;
+}
+.settings {
+  padding-block: 12px;
+}
+.shell:not(.opened) main {
+  position: relative;
+}
+main,
+.exam {
+  padding-top: 24px;
+  gap: 18px;
+}
+main:not([data-page='dashboard']),
+.exam {
+  max-width: 1180px;
+}
+.pagehelp {
+  align-self: flex-end;
+  max-width: 100%;
+  font-size: 14px;
+}
+.pagehelp summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  min-height: 36px;
+}
+.pagehelp:not([open]) {
+  margin-bottom: -50px;
+  position: relative;
+  z-index: 1;
+}
+.pagehelp + * {
+  padding-right: 135px;
+}
+.pagehelp[open] {
+  padding: 12px 18px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+  align-self: stretch;
+  border-radius: 8px;
+}
+.pagehelp ol {
+  padding-left: 20px;
+  list-style: decimal;
+}
+.scope {
+  font-size: 14px;
+  color: var(--dim);
+}
+.panel {
+  padding: clamp(16px, 1.6vw, 23px);
+}
+.stack {
+  gap: 16px;
+}
+.panel p,
+.well p,
+details p {
+  max-width: 80ch;
+}
+.pagehead p {
+  max-width: 68ch;
+}
+.prose,
+textarea,
+.choice {
+  font-size: 16.5px;
+  line-height: 1.68;
+}
+.choice {
+  padding: 11px 14px;
+}
+.prose.completion {
+  font-size: 18px;
+  line-height: 2.12;
+  max-width: 80ch;
+}
+.completion p {
+  font-size: 14px;
+  line-height: 1.55;
+  margin-bottom: 12px;
+}
+.word-unit {
+  white-space: nowrap;
+  display: inline-block;
+}
+.prose .word-unit input.suffix:not([type]) {
+  font: inherit;
+  letter-spacing: 0.01em;
+  line-height: 1.35;
+  min-height: 0;
+  min-width: 2.2ch;
+  box-sizing: content-box;
+  padding: 1px 2px;
+  border: 0;
+  border-bottom: 2px solid var(--accent);
+  border-radius: 3px 3px 0 0;
+  background: var(--soft);
+  color: var(--accent);
+  vertical-align: baseline;
+}
+.word-unit input.suffix:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 0;
+}
+.confidence {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  color: var(--dim);
+}
+.confidence select {
+  width: auto;
+  margin: 0;
+}
+.feedback {
+  background: transparent;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 16px 0;
+}
+.feedback table {
+  width: 100%;
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+.feedback td,
+.feedback th {
+  padding: 8px;
+  text-align: left;
+}
+.feedback > .row > a,
+.actions > a:not(.primary) {
+  min-height: 40px;
+  background: var(--soft);
+  border-radius: 9px;
+  padding: 8px 12px;
+}
+.exam .split {
+  align-items: start;
+}
+.exam article.prose {
+  white-space: pre-line;
+}
+.exam header {
+  padding-bottom: 4px;
+}
+main[data-page='settings'] section {
+  scroll-margin: 18px;
+}
+main[data-page='settings'] .row label select {
+  max-width: 240px;
+}
+main[data-page='dictionary'] input[type='search'] {
+  font-size: 18px;
+  padding: 15px 18px;
+}
+details > summary {
+  line-height: 1.6;
+}
+.topic-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.topic-list > a,
+.topic-list article {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(120px, 0.75fr) 2fr minmax(130px, 1fr);
+  padding: 12px 0;
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  align-items: center;
+  gap: 14px;
+}
+.topic-list h3 {
+  font-size: 16px;
+  color: var(--ink);
+}
+.topic-list > a:hover h3 {
+  color: var(--accent);
+}
+.topic-list article > :nth-child(n + 4) {
+  grid-column: 2/-1;
+}
+.topic-list article .row {
+  gap: 20px;
+}
+details.topic-list > summary {
+  font-size: 18px;
+}
+@media (min-width: 901px) {
+  .compact nav summary {
+    display: none;
+  }
+  .compact nav details {
+    margin-top: 8px;
+  }
+  .compact .brand {
+    padding-inline: 18px;
+  }
+  .exam .split article {
+    position: sticky;
+    top: 18px;
+    max-height: calc(100dvh - 36px);
+    overflow: auto;
+  }
+}
+@media (max-width: 900px) {
+  .top {
+    padding-inline: 16px;
+  }
+  .top .row {
+    gap: 6px;
+  }
+  aside a {
+    min-height: 44px;
+  }
+}
+@media (max-width: 700px) {
+  .pagehelp:not([open]) {
+    margin: 0 0 -12px;
+  }
+  .pagehelp + * {
+    padding-right: 0;
+  }
+  .scope {
+    font-size: 13px;
+  }
+  main,
+  .exam {
+    padding: 14px;
+    gap: 14px;
+  }
+  .topic-list > a,
+  .topic-list article {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    flex-direction: column;
+  }
+  .stack {
+    gap: 13px;
+  }
+  .feedback td,
+  .feedback th {
+    padding: 5px 2px;
+  }
+  .prose.completion {
+    font-size: 17px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  aside,
+  .body {
+    transition:
+      width 0.16s,
+      margin-left 0.16s;
+  }
+  button,
+  a {
+    transition:
+      background-color 0.14s,
+      color 0.14s;
+  }
+  .feedback,
+  details[open] > :not(summary) {
+    animation: reveal 0.16s ease-out;
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0.68;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

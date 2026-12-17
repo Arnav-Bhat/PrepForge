@@ -4,7 +4,7 @@ import { Flag, Calculator as Calc, EyeOff, Eye, Pause } from 'lucide-react'
 import { db } from '../db'
 import { type Run, current, strict, label } from '../domain'
 import { update, type Action } from '../engine/session'
-import { remaining, canBack, hasAnswer } from '../engine/grading'
+import { remaining, canBack, hasAnswer, responseState } from '../engine/grading'
 import { planning } from '../engine/lab'
 import { hints } from '../engine/hints'
 import { stepName } from '../engine/coaching'
@@ -102,7 +102,13 @@ export default function Exam() {
     tutor = ['daily', 'practice'].includes(r.mode),
     checked = r.checked.includes(id),
     count = r.ids.length,
-    unanswered = r.ids.filter((x) => !hasAnswer(r.answers[x])).length
+    status = (x: string) =>
+      responseState(
+        r.pool.find((item) => item.id === x)!,
+        draft[x] ?? r.answers[x],
+      ),
+    partial = r.ids.filter((x) => status(x) === 'Partial').length,
+    unanswered = r.ids.filter((x) => status(x) === 'Unanswered').length
   const go = (p: number) => {
     if (p === r.pos) heading.current?.focus()
     show(false)
@@ -165,7 +171,7 @@ export default function Exam() {
               : r.mode === 'quiz'
                 ? 'Quiz'
                 : 'Practice'}{' '}
-            · {hasAnswer(v) ? 'Answered' : 'Unanswered'}
+            · {q.exam} · {q.section} · {responseState(q, v)}
           </small>
           <h2 ref={heading} tabIndex={-1}>
             {r.block} · {r.pos + 1} / {count}
@@ -213,8 +219,7 @@ export default function Exam() {
                 </>
               ) : (
                 <>
-                  <EyeOff />
-                  {format(left / 1000)}
+                  <EyeOff /> Time left {format(left / 1000)}
                 </>
               )}
             </button>
@@ -224,7 +229,7 @@ export default function Exam() {
               Save & exit
             </Link>
           )}
-          {abandon}
+          {!busy && abandon}
         </div>
       </header>
       <span className="sr-only" role="status">
@@ -270,7 +275,7 @@ export default function Exam() {
               aria-label={
                 'Question ' +
                 (i + 1) +
-                (hasAnswer(r.answers[x]) ? ', answered' : ', unanswered') +
+                (', ' + status(x).toLowerCase()) +
                 (r.flags.includes(x) ? ', marked' : '')
               }
               className={hasAnswer(r.answers[x]) ? 'selected' : ''}
@@ -278,7 +283,7 @@ export default function Exam() {
             >
               {i + 1}
               {r.flags.includes(x) ? ' ⚑' : ''}
-              {hasAnswer(r.answers[x]) ? ' ✓' : ''}
+              {status(x) === 'Answered' ? ' ✓' : status(x) === 'Partial' ? ' ◐' : ''}
             </button>
           ))}
         </div>
@@ -293,7 +298,9 @@ export default function Exam() {
           <small>
             {label(q.type)} · {exam ? q.section : label(q.skill)}
           </small>
-          {!exam && r.coaching?.kind === 'remediation' && <p className="well">{stepName(r.pos, q)}</p>}
+          {!exam && r.coaching?.kind === 'remediation' && !r.coaching.recovery && (
+            <p className="well">{stepName(r.pos, q)}</p>
+          )}
           {q.audio && <Media onBusy={setBusy} run={r} act={act} now={now} />}
           {!mediaLocked && (
             <>
@@ -320,7 +327,7 @@ export default function Exam() {
             </>
           )}
           {!exam && !checked && !(r.hints[id] >= 5) && !['record', 'essay'].includes(q.interaction.kind) && (
-            <label>
+            <label className="confidence">
               Confidence (optional)
               <select value={r.certainty?.[id] ?? ''} onChange={(e) => act('certainty', [e.target.value])}>
                 <option value="">Not recorded</option>
@@ -330,7 +337,7 @@ export default function Exam() {
               </select>
             </label>
           )}
-          {tutor && !busy && (
+          {tutor && !busy && !q.audio && (
             <Lookup
               onUse={() => {
                 if (!checked) void act('lookup')
@@ -338,7 +345,7 @@ export default function Exam() {
               }}
             />
           )}
-          {tutor && !busy && !checked && (
+          {tutor && !busy && !checked && q.interaction.kind !== 'record' && (
             <div className="row">
               <button onClick={() => act('hint')} disabled={r.hints[id] >= 5}>
                 {r.hints[id] >= 5
@@ -387,7 +394,7 @@ export default function Exam() {
                   show(!grid)
                 }}
               >
-                Review · {unanswered} unanswered
+                Review · {unanswered} unanswered {partial > 0 && ' · ' + partial + ' partial'}
               </button>
             </>
           )}
@@ -396,7 +403,12 @@ export default function Exam() {
           {!busy && !mediaLocked && (back || r.pos === count - 1) && (
             <button
               onClick={() => {
-                if (confirm('Submit and lock this block? ' + unanswered + ' unanswered.')) void act('submit')
+                if (
+                  confirm(
+                    'Submit and lock this block? ' + unanswered + ' unanswered, ' + partial + ' partial.',
+                  )
+                )
+                  void act('submit')
               }}
             >
               Submit section

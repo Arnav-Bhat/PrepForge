@@ -19,8 +19,12 @@ export const ui = store<{
   alert: (message) => set({ message }),
   drawer: false,
   toggle: () => set((s) => ({ drawer: !s.drawer })),
-  small: false,
-  collapse: () => set((s) => ({ small: !s.small })),
+  small: typeof localStorage !== 'undefined' && localStorage.getItem('rail') === 'compact',
+  collapse: () =>
+    set((s) => {
+      localStorage.setItem('rail', s.small ? 'open' : 'compact')
+      return { small: !s.small }
+    }),
 }))
 export const warn = (e: unknown) =>
   ui

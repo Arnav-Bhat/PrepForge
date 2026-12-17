@@ -41,6 +41,14 @@ NEXT ACTION · on a Windows x64 builder with MSVC, SDK and Rust, run npm ci, npm
 
 ## 1.1.0 · scoring checkpoint from 0d2dca3
 
-Offline score estimates, comparison intervals and history integrated. Typecheck exited 0, 13 targeted tests passed (scoring, adaptive routes, migration and profile isolation). Toolchain detected after adding the user Cargo bin to PATH. Initial Rust build exposed incompatible automatic runtime and macro selection. Locked transitive Tauri versions to the versions in Tauri 2.11.5's published lockfile. Native precompile in progress.
+Offline score estimates, comparison intervals and history integrated. Typecheck exited 0, 13 targeted tests passed (scoring, adaptive routes, migration and profile isolation). Toolchain detected after adding the user Cargo bin to PATH. Initial Rust build exposed incompatible automatic runtime and macro selection. Locked transitive Tauri versions to the versions in Tauri 2.11.5's published lockfile. Locked Rust release precompile passed. 0d5fc71 preserves recovery. 14 recovery, score and planner tests passed after resuming. ZIP inspected in isolated cache.
 
-NEXT ACTION · add adaptive recovery, independent delayed checks and planner integration, then verify the final build and installer.
+## Final checklist
+- Fix device discovery, assistance and response status. Preserve strict assessment and typed work.
+- Consolidate shell, scope, profile, daily agenda, learning, practice, review and reference pages.
+- Exercise representative journeys, inspect pixels and verify evidence, full gates and archive.
+- Build and test Windows installer in isolated storage, hash both artifacts and freeze.
+
+Shell, settings, shared voice lifecycle, temporary microphone sample, partial-answer tracking and contextual feedback updated. Typecheck, lint and 24 engine, tutor and media tests passed. Physical sound unconfirmed.
+
+NEXT ACTION · consolidate study pages, confirm across student journeys, then build and verify native and browser packages.

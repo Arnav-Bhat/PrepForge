@@ -67,25 +67,91 @@ function Blanks({ q, v, set, locked }: InputProps) {
       ))}
     </div>
   ) : (
-    <div className="prose">
-      {q.stem.split('___').map((s, j) => (
-        <span key={j}>
-          {s}
-          {j < 10 && (
-            <input
-              disabled={locked}
-              placeholder={'·'.repeat(q.answer[j].length)}
-              aria-label={'Missing letters ' + (j + 1) + ' · ' + q.answer[j].length + ' letters'}
-              className="suffix"
-              spellCheck={false}
-              autoCorrect="off"
-              autoComplete="off"
-              value={v[j] || ''}
-              onChange={(e) => fill(j, e.target.value)}
-            />
-          )}
-        </span>
-      ))}
+    <div className="prose completion">
+      <p className="muted">
+        Finish each word. Type only the missing letters. Use Tab to move between blanks.
+      </p>
+      {q.stem.split('___').map((s, j) => {
+        const prefix = i.prefixes[j]
+        if (!prefix) return <span key={j}>{s}</span>
+        const before = s.endsWith(prefix) ? s.slice(0, -prefix.length) : s
+        return (
+          <span key={j}>
+            {before}
+            <span className="word-unit">
+              {prefix}
+              <input
+                disabled={locked}
+                placeholder={'·'.repeat(q.answer[j].length)}
+                aria-label={'Missing letters ' + (j + 1) + ' · ' + q.answer[j].length + ' letters'}
+                className="suffix"
+                style={{ width: q.answer[j].length + 0.85 + 'ch' }}
+                spellCheck={false}
+                autoCapitalize="none"
+                autoCorrect="off"
+                autoComplete="off"
+                maxLength={q.answer[j].length}
+                value={v[j] || ''}
+                onChange={(e) => fill(j, e.target.value)}
+              />
+            </span>
+          </span>
+        )
+      })}
+      <small className="block">
+        {q.answer.filter((x, k) => v[k]?.trim().length === x.length).length} of 10 blanks filled
+      </small>
+    </div>
+  )
+}
+export function Restored({ q, v }: { q: Q; v: string[] }) {
+  if (q.interaction.kind !== 'words') return null
+  const prefixes = q.interaction.prefixes
+  const right = (j: number) => v[j]?.trim().toLowerCase() === q.answer[j].toLowerCase()
+  return (
+    <div className="stack">
+      <p className="prose">
+        {q.stem.split('___').map((s, j) =>
+          !prefixes[j] ? (
+            <span key={j}>{s}</span>
+          ) : (
+            <span key={j}>
+              {s.slice(0, -prefixes[j].length)}
+              <strong className={right(j) ? 'good' : 'bad'}>{prefixes[j] + q.answer[j]}</strong>
+            </span>
+          ),
+        )}
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Blank</th>
+            <th>Your answer</th>
+            <th>Correct answer</th>
+          </tr>
+        </thead>
+        <tbody>
+          {prefixes.map((p, j) => (
+            <tr key={j}>
+              <td>
+                {j + 1} · {right(j) ? 'Correct' : v[j] ? 'Review' : 'Omitted'}
+              </td>
+              <td>
+                {p}
+                <strong className={right(j) ? 'good' : 'bad'}>{v[j] || '…'}</strong>
+              </td>
+              <td>
+                {p}
+                <strong>{q.answer[j]}</strong>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        Check the highlighted endings against the complete words above. Keep the printed letters and add only
+        the missing part.
+      </p>
     </div>
   )
 }
@@ -95,6 +161,8 @@ function Tokens({ q, v, set, locked }: InputProps) {
   return (
     <fieldset disabled={locked} className="stack">
       <div
+        aria-label="Your sentence"
+        role="group"
         className="row well"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
