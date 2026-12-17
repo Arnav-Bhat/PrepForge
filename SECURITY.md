@@ -1,6 +1,6 @@
 # Security and data handling
 
-Current maintenance target is the 1.0.0 candidate. It is an offline practice application with local browser storage. It has no user authentication, remote account or encrypted vault. Use a separate OS and browser profile for genuinely private data. Other users of the same browser can select any local learner. Profiles protect against accidental mixing. Do not use this as a secure testing service.
+Current maintenance target is the 1.1.0 private build. It is an offline practice application with local browser storage. It has no user authentication, remote account or encrypted vault. Use a separate OS and browser profile for genuinely private data. Other users of the same browser can select any local learner. Profiles protect against accidental mixing. Do not use this as a secure testing service.
 
 If reporting a problem, contact the owner privately or use a private vulnerability report on the intended repository once available. Include build ID, browser version, reproducible steps and a minimal synthetic example. Remove API keys, recordings, exports, real answers and identifying details. Do not open a public issue containing sensitive material.
 

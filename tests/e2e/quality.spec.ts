@@ -3,7 +3,8 @@ test('studio persists reasons, blocks a held benchmark, hides keys and restores 
   page,
 }) => {
   await page.goto('/content-packs')
-  await page.getByText(/Content Quality Studio/).click()
+  await page.getByText('Advanced · content coverage and review').click()
+  await page.getByRole('link', { name: 'Content Quality Studio' }).click()
   await page.getByLabel('Review status').selectOption('protected')
   await expect(page.getByText(/Stimulus, choices and key are locked/)).toBeVisible()
   const panel = page.locator('article')

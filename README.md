@@ -4,7 +4,7 @@
 
 PrepForge is an offline-first study workspace for the GRE General Test and 2026 TOEFL iBT. Learners can use the core courses, simulations and feedback without an account, subscription, telemetry or API key.
 
-**1.0.0 release candidate** · [Install and recover](docs/INSTALL.md) · [Release status](RELEASE_STATUS.md) · [Manual acceptance](MANUAL_ACCEPTANCE.md) · [Windows build status](docs/WINDOWS.md)
+**1.1.0 · private study build** · [Student workflows](FEATURE_ACCEPTANCE.md) · [Install and recover](docs/INSTALL.md) · [Release status](RELEASE_STATUS.md) · [Manual acceptance](MANUAL_ACCEPTANCE.md) · [Windows build status](docs/WINDOWS.md)
 
 ![Study dashboard](docs/dashboard.png)
 
@@ -50,7 +50,7 @@ npm run build
 npm run preview -- --host localhost --port 4173 --strictPort
 ```
 
-Open [PrepForge locally](http://localhost:4173/dashboard). Install through the browser and complete the [offline checks](docs/INSTALL.md). The web ZIP contains prebuilt static files for a root-origin server. No verified Windows installer ships in this candidate.
+Open [PrepForge locally](http://localhost:4173/dashboard). Install through the browser and complete the [offline checks](docs/INSTALL.md). The web ZIP contains prebuilt static files for a root-origin server. Windows x64 users can run the separate unsigned PrepForge-Setup-x64.exe from the private release directory.
 
 ## Data and maintenance
 

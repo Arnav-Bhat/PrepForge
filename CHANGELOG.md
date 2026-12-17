@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 · 17 December 2026
+
+- Added provisional timed score series with comparable module and full-mock histories, explicit evidence requirements, coverage and rubric checks.
+- Connected repeated errors to guided recovery and delayed independent reassessment. Kept exam banks and question difficulty intact.
+- Reorganized navigation, device setup, daily study, filters, lab sessions, task feedback, vocabulary, saved items and exam-specific history.
+- Added voice loading and device recovery, local recording checks, accessible inline word completion and per-blank review.
+- Built a private Windows x64 package with the offline WebView2 runtime and a separate web archive. No public release.
+
 ## 1.0.0 candidate · 17 December 2026
 
 - Added guided diagnostics, staged hints, learner-correctable diagnosis, recovery practice and delayed review.

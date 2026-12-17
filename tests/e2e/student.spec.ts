@@ -83,6 +83,7 @@ test('student renders quantitative and verbal formats, reviews, bookmarks and re
       await page.getByText('Bookmark', { exact: true }).click()
       await page.getByLabel('Personal note').fill('Check signs before multiplying')
       await page.getByLabel('Personal note').blur()
+      await expect(page.getByText('Remove bookmark', { exact: true })).toBeVisible()
       await page.goto('/library')
       await page.getByLabel('Search saved items').fill('signs')
       await expect(page.getByLabel('Personal note')).toHaveValue('Check signs before multiplying')

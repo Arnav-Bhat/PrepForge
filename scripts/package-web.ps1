@@ -27,4 +27,12 @@ try{
 }finally{$reader.Dispose()}
 $sum=(Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
 "$sum  $(Split-Path -Leaf $zip)"|Set-Content -Encoding ascii -LiteralPath "$zip.sha256"
-[ordered]@{product='PrepForge';version=$version;channel='release candidate';source=(git rev-parse HEAD);artifact=(Split-Path -Leaf $zip);bytes=(Get-Item $zip).Length;files=$files.Count;sha256=$sum;build='npm ci, npm run verify, npm run perf, pwsh -File scripts/package-web.ps1';manual='MANUAL_ACCEPTANCE.md';native='Blocked by missing MSVC and Rust';license='All rights reserved. No public redistribution.'}|ConvertTo-Json|Tee-Object -FilePath (Join-Path $destination 'manifest.json')
+$nativePath=Join-Path $destination 'PrepForge-Setup-x64.exe'
+$native=$null
+if(Test-Path -LiteralPath $nativePath){
+ $exe=Get-Item -LiteralPath $nativePath
+ $hash=(Get-FileHash -LiteralPath $nativePath).Hash.ToLowerInvariant()
+ if($exe.VersionInfo.ProductVersion -ne $version -or (Get-Content -LiteralPath "$nativePath.sha256" -First 1) -ne "$hash  $($exe.Name)"){throw 'Installer version or digest mismatch'}
+ $native=[ordered]@{artifact=$exe.Name;bytes=$exe.Length;sha256=$hash;signed=$false}
+}
+[ordered]@{product='PrepForge';version=$version;channel='private frozen build';source=(git rev-parse HEAD);artifact=(Split-Path -Leaf $zip);bytes=(Get-Item $zip).Length;files=$files.Count;sha256=$sum;build='npm ci, npm run verify, npm run perf, npm run desktop:build, pwsh -File scripts/package-web.ps1';acceptance='FEATURE_ACCEPTANCE.md';native=$native;license='All rights reserved. No public redistribution.'}|ConvertTo-Json -Depth 4|Tee-Object -FilePath (Join-Path $destination 'manifest.json')

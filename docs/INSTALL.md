@@ -1,5 +1,9 @@
 # Install, back up and recover
 
+## Windows x64
+
+Verify the SHA-256 against the private manifest. Close PrepForge before updating. Run the unsigned PrepForge-Setup-x64.exe from your trusted copy, accept the license and launch PrepForge from Start. Respect Windows security warnings. No development tools or local server are needed. The installer includes Microsoft WebView2 for systems missing the runtime. See the transfer steps below before changing devices or moving from a browser.
+
 ## Browser or installed PWA
 
 The verified path is a modern Chromium browser on a trusted computer. No paid service is needed. Use the source commands below, or have a maintainer serve the extracted web archive at the root of an HTTPS site. Configure the site to return index.html for unknown client routes, use correct MIME types and serve /sw.js without a long-lived cache header. Do not open the HTML directly from disk. The web ZIP contains no Windows executable.
@@ -25,4 +29,4 @@ Open Settings → Data and recovery → Export progress for each learner. Store 
 
 On the destination, create or select the intended learner, close other tabs, choose Restore JSON and inspect the preview. Merge keeps existing IDs and rejects incompatible session conflicts. Replacement prompts for confirmation and downloads a recovery copy. Check History, vocabulary, study plan and notes before removing the source installation. A corrupt import should leave existing records intact. To roll back, restore the recovery copy with replacement selected. If storage is full, free space outside the app before retrying.
 
-To uninstall the PWA, export and verify your files first. Use the browser’s installed-app menu and keep site data unless you intend to erase local progress. For the native build, see docs/WINDOWS.md in the source repository. Native acceptance remains pending.
+To uninstall the PWA, export and verify your files first. Use the browser’s installed-app menu and keep site data unless you intend to erase local progress. For the native build, see docs/WINDOWS.md in the source repository.

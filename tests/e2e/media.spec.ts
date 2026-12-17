@@ -153,3 +153,74 @@ test('complete TOEFL mock keeps all nine blocks isolated and unlocks feedback', 
   await expect(page.getByText('Listening · lower route')).toBeVisible()
   await expect(page.getByText('Correct answer', { exact: true })).toBeVisible()
 })
+
+test('TOEFL upper routes and complete rubric coverage unlock one overall score', async ({ page }) => {
+  test.setTimeout(230000)
+  page.setDefaultTimeout(13000)
+  await page.clock.install()
+  await open(page, '/mocks')
+  const forms: import('../../src/domain').Form[] = await (await page.request.get('/bank/forms.json')).json()
+  const items: import('../../src/domain').Q[] = await (await page.request.get('/bank/toefl.json')).json()
+  const form = forms.find((f) => f.exam === 'TOEFL' && f.protected)!
+  await page.getByText('Test voice and microphone').click()
+  await page.getByText('Start mock').first().click()
+  for (const [block, branch] of Object.entries(form.blocks)) {
+    await expect(page.locator('h1')).toHaveText(block)
+    await page.getByText('Begin section').click()
+    const ids = branch.base || branch.upper
+    for (const [j, id] of ids.entries()) {
+      const q = items.find((q) => q.id === id)!
+      const input = q.interaction
+      const section = page.locator('.exam section')
+      await expect(page.locator('.exam header h2')).toHaveText(block + ' · ' + (j + 1) + ' / ' + ids.length)
+      if (input.kind === 'record') {
+        await expect(page.getByText(/Recording…/)).toBeVisible()
+        await page.waitForTimeout(750)
+        await page.clock.fastForward((block === 'Repeat' ? 12 : 45) * 1000)
+        continue
+      }
+      if (input.kind === 'words') {
+        for (const [index, answer] of q.answer.entries())
+          await section.locator('.suffix').nth(index).fill(answer)
+      } else if (input.kind === 'tokens') {
+        const available = input.tokens.slice()
+        for (const token of q.answer) {
+          const idx = available.findIndex((t) => t.id === token)
+          await section.locator('fieldset > .row').nth(1).locator('button').nth(idx).click()
+          available.splice(idx, 1)
+        }
+      } else if (input.kind === 'essay') {
+        await section
+          .locator('textarea')
+          .first()
+          .fill(
+            block === 'Email'
+              ? 'Dear adviser, I would like to discuss the request at your office on Tuesday. Please let me know whether that works. Thank you.'
+              : 'I value access to a variety of resources. For instance, a student with an evening job can use an online library after work.',
+          )
+      } else if ('options' in input) {
+        if (block.startsWith('Listening')) await expect(page.getByText(/Playback complete/)).toBeVisible()
+        await section
+          .locator('input[type=radio]')
+          .nth(input.options.findIndex((o) => o.id === q.answer[0]))
+          .check()
+      } else throw Error('Unexpected interaction ' + input.kind)
+      await page.getByText(j === ids.length - 1 ? 'Submit section' : 'Next', { exact: true }).click()
+    }
+  }
+  await page.waitForURL('**/results/**')
+  await expect(page.getByText('Listening · upper route')).toBeVisible()
+  await expect(page.getByText('Reading · upper route')).toBeVisible()
+  const tasks = page.locator('button[title="Self-review"]')
+  await expect(tasks).toHaveCount(13)
+  for (let i = 0; i < 13; i++) {
+    await expect(page.getByText('Overall · Unavailable', { exact: true })).toBeVisible()
+    await tasks.nth(i).click()
+    await page.getByLabel('Self-rating').selectOption('3')
+    await expect(page.getByLabel('Self-rating')).toHaveValue('3')
+  }
+  await page.goto('/analytics')
+  await expect(page.getByText('Overall · 5 / 6', { exact: true })).toBeVisible()
+  await expect(page.getByText(/Legacy comparison ·/).first()).toBeVisible()
+  await page.screenshot({ path: '.cache/ui-overall.png' })
+})

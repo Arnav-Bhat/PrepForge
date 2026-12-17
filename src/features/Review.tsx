@@ -9,7 +9,7 @@ import { allOptions, display, label, type Q, type Result } from '../domain'
 import { causes, help, intervention, drills, stepName } from '../engine/coaching'
 import { requires } from '../engine/skills'
 import { ScoreProgress } from './ScoreProgress'
-import { useBank, useStart, useRuns, useHistory } from '../store'
+import { useBank, useStart, useRuns, useHistory, warn } from '../store'
 import { diagnose, grade, transcript } from '../engine/grading'
 import { Empty, Head, pct } from '../ui'
 import { Lookup } from './Lookup'
@@ -18,18 +18,31 @@ import { Recording } from './Media'
 import { Scores } from './Study'
 import { DataView, Restored } from './Inputs'
 export function Notes({ id }: { id: string }) {
-  const note = useLiveQuery(() => db.notes.get(id), [id])
+  return <NoteEditor key={id} id={id} />
+}
+function NoteEditor({ id }: { id: string }) {
+  const note = useLiveQuery(async () => (await db.notes.get(id)) ?? null, [id])
+  if (note === undefined) return null
+  const update = (text?: string) =>
+    db
+      .transaction('rw', db.notes, async () => {
+        const previous = await db.notes.get(id)
+        const saved = text === undefined ? !previous?.saved : !!previous?.saved
+        const content = text ?? previous?.text ?? ''
+        if (!saved && !content.trim()) await db.notes.delete(id)
+        else await db.notes.put({ id, text: content, saved })
+      })
+      .catch(warn)
   return (
     <div className="row">
-      <button onClick={() => db.notes.put({ id, text: note?.text || '', saved: !note?.saved })}>
-        {note?.saved ? 'Remove bookmark' : 'Bookmark'}
-      </button>
+      <button onClick={() => update()}>{note?.saved ? 'Remove bookmark' : 'Bookmark'}</button>
       <input
         aria-label="Personal note"
         placeholder="Add a personal note"
         defaultValue={note?.text}
-        key={String(!!note)}
-        onBlur={(e) => db.notes.put({ id, text: e.target.value, saved: !!note?.saved })}
+        onBlur={(e) => {
+          if (e.target.value !== (note?.text ?? '')) void update(e.target.value)
+        }}
       />
     </div>
   )

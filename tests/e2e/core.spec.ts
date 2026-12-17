@@ -19,7 +19,7 @@ test('GRE recovery and targeted remediation', async ({ page }) => {
   await expect(page.locator('input[type=radio]').nth(index)).toBeChecked()
   await page.getByText('Next', { exact: true }).click()
   await page.getByText('Submit section').click()
-  await expect(page.getByText('Likely cause', { exact: false })).toBeVisible()
+  await expect(page.getByText(/^Likely cause · /)).toBeVisible()
   await page.getByRole('button', { name: /^1 ×/ }).click()
   await expect(page.getByText('Practise 3 follow-up drills')).toBeVisible()
   await page.getByText(/Related lesson/).click()
@@ -37,7 +37,7 @@ test('route sweep on desktop and mobile', async ({ page }) => {
     await page.goto('/dashboard')
     await page.locator('main h1').waitFor()
     if (width === 390) await page.evaluate(() => window.scrollTo(0, 0))
-    await page.screenshot({ path: width===390?'docs/mobile.png':'.cache/desktop.png', fullPage: true })
+    await page.screenshot({ path: width === 390 ? 'docs/mobile.png' : '.cache/desktop.png', fullPage: true })
     const links = await page.locator('aside a').evaluateAll((el) => el.map((a) => a.getAttribute('href')!))
     for (const path of links) {
       await page.goto(path)

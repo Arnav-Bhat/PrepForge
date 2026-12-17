@@ -56,7 +56,8 @@ export default function Profiles() {
         writeLearners(data)
         if (data.active !== identity) {
           sessionStorage.removeItem(keyFor(identity))
-          location.replace(location.hostname === 'tauri.localhost' ? '/#/settings' : '/settings')
+          // A same-document hash change leaves the prior learner's database open in WebView2.
+          location.reload()
           return
         }
         set(data)

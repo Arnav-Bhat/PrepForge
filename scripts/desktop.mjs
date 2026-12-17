@@ -1,8 +1,6 @@
 import fs from 'node:fs'
 import { spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { PNG } from 'pngjs'
-const config = JSON.parse(fs.readFileSync('src-tauri/tauri.conf.json', 'utf8'))
 const root = 'src-tauri/icons/'
 fs.mkdirSync(root, { recursive: true })
 const source = PNG.sync.read(fs.readFileSync('dist/icon-512.png'))
@@ -63,21 +61,12 @@ if (process.argv.includes('--check')) {
   process.exit(ready ? 0 : 1)
 }
 if (process.platform !== 'win32') throw Error('Run the installer build on Windows x64.')
-const started = Date.now()
-const run = spawnSync(process.execPath, [cli, 'build', '--target', target, '--bundles', 'nsis'], {
+const run = spawnSync(process.execPath, [cli, 'build', '--target', target, '--no-bundle'], {
   stdio: 'inherit',
 })
 if (run.status !== 0) process.exit(run.status ?? 1)
-const dir = 'src-tauri/target/' + target + '/release/bundle/nsis/'
-const files = fs
-  .readdirSync(dir)
-  .filter((f) => f.endsWith('.exe') && fs.statSync(dir + f).mtimeMs >= started - 1000)
-if (files.length !== 1) throw Error('Expected exactly one fresh installer')
-fs.mkdirSync('release', { recursive: true })
-const name = 'PrepForge-Setup-x64.exe'
-const bytes = fs.readFileSync(dir + files[0])
-if (bytes.toString('ascii', 0, 2) !== 'MZ') throw Error('Invalid Windows artifact')
-const sha = createHash('sha256').update(bytes).digest('hex')
-fs.writeFileSync('release/' + name, bytes)
-fs.writeFileSync('release/' + name + '.sha256', sha + '  ' + name + '\n')
-console.log(config.version, name, bytes.length, sha)
+const nsis = spawnSync('powershell.exe', ['-NoProfile', '-File', 'scripts/installer.ps1'], {
+  stdio: 'inherit',
+})
+if (nsis.error) throw nsis.error
+process.exit(nsis.status ?? 1)
