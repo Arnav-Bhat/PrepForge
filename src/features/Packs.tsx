@@ -81,7 +81,7 @@ export function Packs() {
     <>
       <Head title="Content packs" sub="Immutable local content and optional offline installations." />
       <section className="panel stack">
-        <h2>PrepForge 1.0.0 · content {spec.version}</h2>
+        <h2>PrepForge 1.1.0 · content {spec.version}</h2>
         <Link to="/studio">Advanced · Content Quality Studio</Link>
         <p>
           {bank.length.toLocaleString()} screens · {bank.reduce((t, q) => t + q.slots, 0).toLocaleString()}{' '}

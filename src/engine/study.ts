@@ -70,7 +70,7 @@ function priorities(rows: Result[], cards: Card[], date: string) {
   const gap = weak && requires[weak]?.find((skill) => (evidence.get(skill)?.index ?? 0) < 0.6)
   return { weak, gap, evidence }
 }
-// Goals influence the practice mix only. Practice accuracy is never converted to an exam score.
+// Targets affect the practice mix only.
 function goal(p: Profile, exam: Exam) {
   const target = p.targets[exam]?.trim() ?? ''
   const sections =
@@ -81,7 +81,10 @@ function goal(p: Profile, exam: Exam) {
       (exam === 'GRE' && s !== 'Writing' && new RegExp('\\b' + s[0] + '\\s*1[3-7]\\d', 'i').test(target)),
   )
   const score = Number(target.replace(/\+$/, ''))
-  const stretch = exam === 'GRE' ? score >= 320 && score <= 340 : score >= 5 && score <= 6
+  const stretch =
+    exam === 'GRE'
+      ? score >= 320 && score <= 340
+      : (score >= 5 && score <= 6) || (score >= 95 && score <= 120)
   return { preferred, stretch }
 }
 export function plan(p: Profile, a: Result[], old: Plan[], today = day(), cards: Card[] = []) {

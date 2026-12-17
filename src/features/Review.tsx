@@ -8,7 +8,8 @@ import { db } from '../db'
 import { allOptions, display, label, type Q, type Result } from '../domain'
 import { causes, help, intervention, drills, stepName } from '../engine/coaching'
 import { requires } from '../engine/skills'
-import { useBank, useStart, useRuns } from '../store'
+import { ScoreProgress } from './ScoreProgress'
+import { useBank, useStart, useRuns, useHistory } from '../store'
 import { diagnose, grade, transcript } from '../engine/grading'
 import { Empty, Head, pct } from '../ui'
 import { Lookup } from './Lookup'
@@ -317,6 +318,8 @@ export default function Results() {
       [],
     ),
     start = useStart()
+  const runs = useRuns(),
+    history = useHistory()
   const [params] = useSearchParams()
   const [selected, set] = useState<number>()
   const pos =
@@ -374,6 +377,9 @@ export default function Results() {
           <Link to="/mistakes">Review schedule</Link>
         </section>
       )}
+      {(r.mode === 'mock' || r.mode === 'section') && (
+        <ScoreProgress exam={r.exam} runs={runs} history={history} session={r.id} />
+      )}
       {r.mode === 'mock' && <Scores rows={a} />}
       {r.mode === 'daily' && (
         <div className="panel stack">
@@ -407,7 +413,8 @@ export default function Results() {
           ))}
         </div>
         <small>
-          {x.q.exam} / {x.q.section} · {label(x.q.skill)} · {x.assisted?'Assisted':x.certainty===1?'Guessed':x.first?'Independent':'Repeat'} ·{' '}
+          {x.q.exam} / {x.q.section} · {label(x.q.skill)} ·{' '}
+          {x.assisted ? 'Assisted' : x.certainty === 1 ? 'Guessed' : x.first ? 'Independent' : 'Repeat'} ·{' '}
           {Math.round(x.seconds)}s / {x.q.target}s
         </small>
         <p className="prose">{x.q.passage}</p>

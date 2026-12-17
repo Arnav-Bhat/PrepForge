@@ -55,7 +55,7 @@ function Preferences() {
     <>
       <Head
         title="Settings"
-        sub={'PrepForge 1.0.0 · ' + p.exam + ' · Settings and backups apply to the current learner.'}
+        sub={'PrepForge 1.1.0 · ' + p.exam + ' · Settings and backups apply to the current learner.'}
       />
       <Profiles />
       <details className="panel">
@@ -104,6 +104,7 @@ function Preferences() {
             <label key={x}>
               {x} score goal
               <input
+                placeholder={x === 'GRE' ? 'e.g. 320 or Q 165 V 155' : 'e.g. 5 or legacy 100 (enter 100)'}
                 value={p.targets[x] || ''}
                 onChange={(e) => edit({ targets: { ...p.targets, [x]: e.target.value } })}
               />

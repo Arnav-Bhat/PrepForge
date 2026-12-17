@@ -4,7 +4,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
 import { type Plan, type Profile, type Result, day, label, unique } from '../domain'
 import { hasAnswer } from '../engine/grading'
-import { useProfile, useHistory, useStart, useBank, useCards, ui, library } from '../store'
+import { ScoreProgress } from './ScoreProgress'
+import { useRuns, useProfile, useHistory, useStart, useBank, useCards, ui, library } from '../store'
 import {
   available,
   studyMinutes,
@@ -300,7 +301,8 @@ export function Scores({ rows }: { rows: Result[] }) {
 }
 import { Evidence } from './Knowledge'
 function Analytics() {
-  const all = useHistory(),
+  const runs = useRuns(),
+    all = useHistory(),
     p = useProfile(),
     [range, set] = useState('All time'),
     [section, filter] = useState(''),
@@ -364,6 +366,7 @@ function Analytics() {
           value={group}
         />
       </div>
+      <ScoreProgress exam={p.exam} runs={runs} history={all} />
       <Scores rows={a} />
       <Evidence rows={a} />
       {!a.length ? (

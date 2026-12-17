@@ -46,7 +46,7 @@ jobs:
       - run: npm run desktop:build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: PrepForge-1.0.0-x64-${{ github.sha }}
+          name: PrepForge-1.1.0-x64-${{ github.sha }}
           path: |
             release/PrepForge-Setup-x64.exe
             release/PrepForge-Setup-x64.exe.sha256

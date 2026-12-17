@@ -18,6 +18,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
 import { useBank, useHistory, useProfile, useCards, useRuns, save } from '../store'
 import { weakest, studyMinutes } from '../engine/study'
+import { ScoreProgress } from './ScoreProgress'
 import { Scores } from './Study'
 import { pct } from '../ui'
 export default function Dashboard() {
@@ -262,6 +263,9 @@ export default function Dashboard() {
             Baseline test <ArrowRight />
           </Link>
         </section>
+      )}
+      {runs.some((r) => r.exam === p.exam && r.form && r.state === 'completed') && (
+        <ScoreProgress exam={p.exam} runs={runs} history={history} />
       )}
       {a.length > 0 && <Scores rows={a} />}
       {p.mixed && history.some((x) => x.q.exam === other) && (

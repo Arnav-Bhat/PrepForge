@@ -38,3 +38,9 @@ Fresh Chrome 159.0.8154.60 opened the extracted app, reloaded offline and graded
 Pattern checks across the nine source revisions and staged release found zero matching credentials, personal workspace paths or tracked backup/media candidates. Git objects were about 26 MiB before the final documentation updates. These checks cannot guarantee absence of private data. No hosted CI, tag or publication.
 
 NEXT ACTION · on a Windows x64 builder with MSVC, SDK and Rust, run npm ci, npm run build, npm run desktop:check and npm run desktop:build per docs/WINDOWS.md. Review the generated Cargo.lock. Complete clean install, upgrade, media, accessibility and independent educational checks in MANUAL_ACCEPTANCE.md before release. External AI is optional.
+
+## 1.1.0 · scoring checkpoint from 0d2dca3
+
+Offline score estimates, comparison intervals and history integrated. Typecheck exited 0, 13 targeted tests passed (scoring, adaptive routes, migration and profile isolation). Toolchain detected after adding the user Cargo bin to PATH. Initial Rust build exposed incompatible automatic runtime and macro selection. Locked transitive Tauri versions to the versions in Tauri 2.11.5's published lockfile. Native precompile in progress.
+
+NEXT ACTION · add adaptive recovery, independent delayed checks and planner integration, then verify the final build and installer.
