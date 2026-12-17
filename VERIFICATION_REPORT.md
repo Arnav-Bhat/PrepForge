@@ -1,4 +1,6 @@
-# Engineering verification
+# Engineering verification archive
+
+For the current 1.1.0 build, use [feature acceptance](FEATURE_ACCEPTANCE.md) and [release status](RELEASE_STATUS.md). The following verification and native prerequisite results describe earlier revisions.
 
 ## V2 recovery
 

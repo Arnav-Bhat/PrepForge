@@ -1,4 +1,6 @@
 $ErrorActionPreference = 'Stop'
+# Node may inherit the module paths of a different PowerShell edition.
+$env:PSModulePath = (Join-Path $PSHOME 'Modules') + ';' + $env:PSModulePath
 Set-Location (Split-Path -Parent $PSScriptRoot)
 $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
 $exe = Get-Item -LiteralPath 'src-tauri/target/x86_64-pc-windows-msvc/release/prepforge.exe'
