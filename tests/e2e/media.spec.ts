@@ -1,0 +1,107 @@
+import { test, expect, type Page } from '@playwright/test'
+
+async function open(page: Page, path: string) {
+  page.on('dialog', (d) => d.accept())
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'speechSynthesis', {
+      value: {
+        getVoices: () => [{ localService: true, lang: 'en-US' }],
+        speak: (u: SpeechSynthesisUtterance) => {
+          document.documentElement.dataset.clip = u.text
+          setTimeout(() => u.onend?.call(u, {} as SpeechSynthesisEvent), 10)
+        },
+        cancel: () => {},
+      },
+    })
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+      value: class {
+        constructor(public text: string) {}
+      },
+    })
+  })
+  await page.goto(path)
+  await page.locator('main h1').waitFor()
+  const toefl = page.getByRole('button', { name: 'TOEFL iBT' })
+  await toefl.click()
+  await expect(toefl).toHaveAttribute('aria-pressed', 'true')
+}
+test('Interview recovers from denial and a disconnected device, restores saved audio and deletes it', async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await open(page, '/speaking')
+  await page.getByLabel('Question type').selectOption('interview')
+  await page.getByText('Start session').click()
+  await page.getByText('Play audio', { exact: true }).click()
+  await expect(page.getByText('Playback complete', { exact: true })).toBeVisible()
+  await page.evaluate(() => {
+    const mic = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+    let calls = 0
+    navigator.mediaDevices.getUserMedia = async (options) => {
+      calls++
+      if (calls === 1) throw new DOMException('denied', 'NotAllowedError')
+      const stream = await mic(options)
+      if (calls === 2)
+        window.addEventListener(
+          'disconnect-microphone',
+          () => stream.getAudioTracks()[0].dispatchEvent(new Event('ended')),
+          { once: true },
+        )
+      return stream
+    }
+  })
+  const record = page.getByRole('button', { name: 'Record response', exact: true })
+  await record.click()
+  await expect(page.getByText(/Microphone unavailable.*No academic penalty/)).toBeVisible()
+  await record.click()
+  await expect(page.getByText('Stop recording')).toBeVisible()
+  await page.evaluate(() => window.dispatchEvent(new Event('disconnect-microphone')))
+  await expect(page.getByText(/Recording interrupted.*No academic penalty/)).toBeVisible()
+  await expect(page.locator('audio')).toHaveCount(0)
+  await record.click()
+  await page.getByText('Stop recording').waitFor()
+  await page.waitForTimeout(900)
+  await page.getByText('Stop recording').click()
+  await expect(page.locator('audio')).toBeVisible()
+  await page.reload()
+  await expect(page.locator('audio')).toBeVisible()
+  await page.getByText('Submit section').click()
+  await page.waitForURL('**/results/**')
+  await expect(page.getByLabel('Manual transcript')).toBeVisible()
+  await page.locator('audio').evaluate(async (el: HTMLAudioElement) => {
+    await el.play()
+    el.pause()
+  })
+  await page.getByRole('button', { name: 'Delete recording' }).click()
+  await expect(page.locator('audio')).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByText(/Recording unavailable on this device/)).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('Repeat plays one prompt per strict item, auto-saves timed recordings and reveals reference in review', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await open(page, '/sectional')
+  await page.getByLabel('Standalone module').selectOption('Repeat')
+  await page.getByText('Test voice and microphone').click()
+  await page.getByText('Start section').click()
+  await page.getByText('Begin section').click()
+  let reference = ''
+  for (const [i, seconds] of [8, 8, 10, 10, 10, 12, 12].entries()) {
+    await expect(page.getByText('Repeat · ' + (i + 1) + ' / 7')).toBeVisible()
+    await expect(page.getByText(/Recording…/)).toBeVisible()
+    if (!i) reference = (await page.locator('html').getAttribute('data-clip'))!
+    await expect(page.getByText(/Transcript|Replay|Stop recording|Submit section/)).toHaveCount(0)
+    await page.waitForTimeout(750)
+    await page.clock.fastForward(seconds * 1000)
+  }
+  await page.waitForURL('**/results/**')
+  expect(reference.length).toBeGreaterThan(0)
+  await expect(page.getByText(reference, { exact: false }).first()).toBeVisible()
+  await expect(page.locator('audio')).toBeVisible()
+  await page.getByLabel('Manual transcript').fill(reference)
+  await expect(page.getByText(/100% word accuracy/)).toBeVisible()
+})

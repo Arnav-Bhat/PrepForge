@@ -82,9 +82,9 @@ export default function Practice() {
     }
     void start(
       items,
-      quiz ? 'quiz' : 'practice',
+      quiz || (lab && timed) ? 'quiz' : 'practice',
       lab ? section + ' lab' : quiz ? 'Quiz' : 'Practice',
-      timed ? items.reduce((t, q) => t + q.target, 0) : 0,
+      timed && section !== 'Speaking' ? items.reduce((t, q) => t + q.target, 0) : 0,
     )
   }
   const options = (a: Q[], key: keyof Pick<Q, 'section' | 'skill' | 'topic' | 'type'>) =>
@@ -97,6 +97,7 @@ export default function Practice() {
           quiz ? 'Get feedback after submission.' : 'Build a focused set with hints and immediate feedback.'
         }
       />
+      {lab && <Link to="/lab">Language lab · lessons, independent tasks and revision</Link>}
       <div className="panel stack">
         <div className="grid3">
           {!lab && (
@@ -216,7 +217,7 @@ export default function Practice() {
         </p>
         <div className="row">
           <button className="primary" disabled={!choices.length} onClick={() => launch()}>
-            Start {lab ? 'session' : quiz ? 'quiz' : 'practice'}
+            Start {lab ? 'session' : quiz || (lab && timed) ? 'quiz' : 'practice'}
           </button>
           {p.exam === 'GRE' && (!section || section === 'Quant') && !quiz && (
             <button onClick={() => launch(true)}>New Quant questions</button>

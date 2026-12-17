@@ -77,6 +77,9 @@ export type Action =
   | 'note'
   | 'audio'
   | 'played'
+  | 'transcript'
+  | 'recording'
+  | 'deleteRecording'
   | 'failure'
   | 'tick'
   | 'skip'
@@ -87,8 +90,9 @@ export async function update(
   value: string[] = [],
   bank: Q[] = [],
   now = Date.now(),
+  blob?: Blob,
 ) {
-  return db.transaction('rw', db.runs, db.attempts, db.cards, db.notes, async () => {
+  return db.transaction('rw', db.runs, db.attempts, db.cards, db.notes, db.audio, async () => {
     const r = await db.runs.get(id)
     if (!r || r.revision !== revision) throw Error('Another tab changed this session. Reload to continue.')
     if (['completed', 'abandoned'].includes(r.state)) throw Error('This session is locked.')
@@ -98,13 +102,39 @@ export async function update(
     now = Math.max(r.updated, now)
     const record = (kind: string, v?: string[]) => r.events.push({ at: now, kind, q: r.ids[r.pos], value: v })
     const expired = r.state === 'active' && remaining(r, now) === 0
-    if (expired) action = q.audio && r.audio[q.audio.id] === 'playing' ? 'failure' : 'submit'
+    const media = q.audio && r.audio[q.audio.id]
+    const speaking = q.interaction.kind === 'record'
+    const incomplete = media === 'playing' || (speaking && media === 'done' && !hasAnswer(r.answers[key]))
+    if (expired) action = action === 'failure' || incomplete || action === 'recording' ? 'failure' : 'submit'
     if (r.state === 'active') {
       r.time[key] = (r.time[key] || 0) + Math.max(0, Math.min(now, r.deadline || now) - r.entered)
     }
     const invalid = () => {
       throw Error('This action is locked in the current section.')
     }
+    if (value.length && ['audio', 'played', 'transcript', 'failure'].includes(action) && value[0] !== key)
+      invalid()
+    if (
+      q.audio &&
+      strict(r) &&
+      !expired &&
+      ['goto', 'submit'].includes(action) &&
+      (media !== 'done' || incomplete || (action === 'submit' && r.pos !== r.ids.length - 1))
+    )
+      invalid()
+    const assessable =
+      action === 'submit'
+        ? r.pool.filter(
+            (item) =>
+              r.ids.includes(item.id) &&
+              !(
+                item.audio &&
+                item.interaction.kind !== 'record' &&
+                !hasAnswer(r.answers[item.id]) &&
+                ['failed', 'playing'].includes(r.audio[item.audio.id])
+              ),
+          )
+        : []
     if (action === 'abandon') r.state = 'abandoned'
     else if (action === 'start' && r.state === 'instructions') {
       r.state = 'active'
@@ -129,8 +159,29 @@ export async function update(
       r.certainty ??= {}
       if (value[0]) r.certainty[key] = Number(value[0]) as 1 | 2 | 3
       else delete r.certainty[key]
+    } else if (action === 'recording' || action === 'deleteRecording') {
+      if (!speaking || value[0] !== key || r.checked.includes(key)) invalid()
+      const id = r.id + '/' + key
+      if (action === 'deleteRecording') {
+        if (strict(r) || r.answers[key]?.[0] !== id) invalid()
+        await db.audio.delete(id)
+        delete r.answers[key]
+        record('cleared')
+      } else {
+        if (strict(r) && (media !== 'done' || hasAnswer(r.answers[key]))) invalid()
+        if (!blob?.size || blob.size > 15e6 || !blob.type.startsWith('audio/'))
+          throw Error('Invalid recording.')
+        await db.audio.put({ id, blob })
+        record(hasAnswer(r.answers[key]) ? 'changed' : 'selected', [id])
+        r.answers[key] = [id]
+      }
     } else if (action === 'answer') {
-      if (r.checked.includes(key) || (strict(r) && q.audio && r.audio[q.audio.id] !== 'done')) invalid()
+      if (
+        speaking ||
+        r.checked.includes(key) ||
+        (strict(r) && q.audio && (media !== 'done' || now >= r.audioEnd))
+      )
+        invalid()
       record(hasAnswer(value) ? (hasAnswer(r.answers[key]) ? 'changed' : 'selected') : 'cleared', value)
       r.answers[key] = value
     } else if (action === 'note' && !strict(r)) r.notes[key] = value[0]
@@ -149,14 +200,20 @@ export async function update(
       if (action === 'hint') r.hints[key] = (r.hints[key] || 0) + 1
       else r.checked.push(key)
     } else if (action === 'hide') r.hidden = !r.hidden
-    else if (action === 'failure') {
-      r.state = 'failure'
+    else if ((action === 'failure' && q.audio) || (action === 'submit' && !assessable.length)) {
+      if (strict(r) || expired || action === 'submit') r.state = 'failure'
+      else if (q.audio) r.audio[q.audio.id] = 'failed'
       record('media failure')
+    } else if (action === 'transcript' && q.audio && !strict(r) && r.mode !== 'quiz') {
+      for (const item of r.pool)
+        if (item.audio?.id === q.audio.id) r.hints[item.id] = Math.max(1, r.hints[item.id] || 0)
+      record('transcript')
     } else if (action === 'audio' && q.audio) {
       if (strict(r) && r.audio[q.audio.id]) invalid()
       r.audio[q.audio.id] = 'playing'
       record('audio started')
     } else if (action === 'played' && q.audio) {
+      if (media !== 'playing') invalid()
       r.audio[q.audio.id] = 'done'
       record('audio completed')
       r.audioEnd =
@@ -184,7 +241,7 @@ export async function update(
       const viewed = new Set(await db.notes.where('id').startsWith('view:').primaryKeys())
       let points = 0,
         total = 0
-      for (const item of r.pool.filter((x) => r.ids.includes(x.id))) {
+      for (const item of assessable) {
         const k = item.id,
           v = r.answers[k] || [],
           seconds = (r.time[k] || 0) / 1000,
@@ -245,7 +302,7 @@ export async function update(
             ),
           )
       }
-      if (r.coaching?.origin) {
+      if (r.coaching?.origin && assessable.length === r.ids.length && total) {
         const origin = await db.attempts.get(r.coaching.origin)
         if (origin) {
           const source = 'mistake:' + origin.q.id

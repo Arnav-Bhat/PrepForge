@@ -267,6 +267,7 @@ export const Attempt = z.object({
   flag: z.boolean(),
   changed: n,
   self: n.optional(),
+  checkedCriteria: strings.optional(),
   transcript: s.optional(),
   timeout: z.boolean(),
 })

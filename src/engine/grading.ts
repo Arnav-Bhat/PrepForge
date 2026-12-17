@@ -37,7 +37,8 @@ export function transcript(reference: string, spoken: string) {
   const tokenize = (x: string) =>
     x
       .toLowerCase()
-      .match(/[\p{L}\d']+/gu)
+      .replace(/[’‘]/g, "'")
+      .match(/[\p{L}\d]+(?:'[\p{L}\d]+)*/gu)
       ?.slice(0, 300) ?? []
   const a = tokenize(reference),
     b = tokenize(spoken)
@@ -52,19 +53,37 @@ export function transcript(reference: string, spoken: string) {
   )
   let i = a.length,
     j = b.length
-  const changes: string[] = []
+  const edits: { from?: number; to?: number }[] = []
   while (i || j) {
     if (i && j && a[i - 1] === b[j - 1]) {
       i--
       j--
-    } else if (i && j && d[i][j] === 1 + d[i - 1][j - 1])
-      changes.push('Substitution ' + a[--i] + ' → ' + b[--j])
-    else if (j && d[i][j] === 1 + d[i][j - 1]) changes.push('Insertion ' + b[--j])
-    else changes.push('Omission ' + a[--i])
+    } else if (i && j && d[i][j] === 1 + d[i - 1][j - 1]) edits.push({ from: --i, to: --j })
+    else if (j && d[i][j] === 1 + d[i][j - 1]) edits.push({ to: --j })
+    else edits.push({ from: --i })
+  }
+  // Pair displaced occurrences once. Keep word edit distance independent of the grouping of feedback.
+  edits.reverse()
+  const changes: string[] = []
+  const moves: string[] = []
+  for (const e of edits) {
+    const from = e.from
+    if (from === undefined) continue
+    const match = edits.find((x) => x.to !== undefined && x.to !== from && b[x.to] === a[from])
+    if (match?.to === undefined) continue
+    moves.push(a[from] + ' (' + (from + 1) + ' → ' + (match.to + 1) + ')')
+    delete e.from
+    delete match.to
+  }
+  if (moves.length) changes.push('Sequence error · expected → spoken position · ' + moves.join(', '))
+  for (const { from, to } of edits) {
+    if (from !== undefined && to !== undefined) changes.push('Substitution ' + a[from] + ' → ' + b[to])
+    else if (from !== undefined) changes.push('Omission ' + a[from])
+    else if (to !== undefined) changes.push('Insertion ' + b[to])
   }
   return {
-    accuracy: Math.max(0, Math.round(100 * (1 - changes.length / a.length))),
-    changes: changes.reverse(),
+    accuracy: Math.max(0, Math.round(100 * (1 - d[a.length][b.length] / a.length))),
+    changes,
   }
 }
 export function diagnose(

@@ -5,6 +5,7 @@ import { db } from '../db'
 import { type Run, current, strict, label } from '../domain'
 import { update, type Action } from '../engine/session'
 import { remaining, canBack, hasAnswer } from '../engine/grading'
+import { planning } from '../engine/lab'
 import { hints } from '../engine/hints'
 import { stepName } from '../engine/coaching'
 import { library, warn } from '../store'
@@ -20,6 +21,7 @@ export default function Exam() {
     [grid, show] = useState(false),
     [calc, toggle] = useState(false),
     [missing, fail] = useState(false)
+  const [busy,setBusy]=useState(false)
   const [draft, change] = useState<Record<string, string[]>>({})
   const revision = useRef(0),
     queue = useRef(Promise.resolve()),
@@ -37,16 +39,18 @@ export default function Exam() {
     const t = setInterval(() => clock(Date.now()), 500)
     return () => clearInterval(t)
   }, [sessionId])
-  function act(action: Action, v: string[] = []) {
+  function act(action: Action, v: string[] = [], blob?: Blob) {
     const at = Date.now()
-    queue.current = queue.current
-      .then(async () => {
-        const next = await update(sessionId, revision.current, action, v, bank, at)
-        revision.current = next.revision
-        set(next)
-      })
-      .catch(warn)
-    return queue.current
+    const task = queue.current.then(async () => {
+      const next = await update(sessionId, revision.current, action, v, bank, at, blob)
+      revision.current = next.revision
+      set(next)
+    })
+    const media = ['audio', 'played', 'recording'].includes(action)
+    queue.current = task.catch((e) => {
+      if (!media) warn(e)
+    })
+    return media ? task : queue.current
   }
   const left = r ? remaining(r, now) : Infinity
   useEffect(() => {
@@ -125,7 +129,7 @@ export default function Exam() {
               <Calc /> Calculator
             </button>
           )}
-          {!exam && (
+          {!exam && !busy && (
             <button onClick={() => act('pause')}>
               <Pause /> Pause
             </button>
@@ -142,7 +146,7 @@ export default function Exam() {
               )}
             </button>
           )}
-          {!exam && (
+          {!exam && !busy && (
             <Link to="/dashboard" onClick={() => act('pause')}>
               Save & exit
             </Link>
@@ -159,7 +163,7 @@ export default function Exam() {
           transfer={!checked && q.interaction.kind === 'numeric' ? (x) => answer([x]) : undefined}
         />
       )}
-      {grid && back && (
+      {grid && back && !busy && (
         <div className="panel row">
           {r.ids.map((x, i) => (
             <button key={x} className={hasAnswer(r.answers[x]) ? 'selected' : ''} onClick={() => go(i)}>
@@ -177,12 +181,29 @@ export default function Exam() {
             {label(q.type)} · {exam ? q.section : label(q.skill)}
           </small>
           {r.coaching?.kind === 'remediation' && <p className="well">{stepName(r.pos, q)}</p>}
-          {q.audio && <Media run={r} act={act} now={now} />}
+          {q.audio && <Media onBusy={setBusy} run={r} act={act} now={now} />}
           {!mediaLocked && (
             <>
               <DataView q={q} />
               {q.type !== 'words' && <h2 className="prose">{q.stem}</h2>}
-              <Inputs q={q} v={v} locked={checked} exam={exam} set={answer} />
+              {tutor && planning[q.type] && (
+                <details className="well">
+                  <summary>Plan your response</summary>
+                  <ol>
+                    {planning[q.type].map((x) => (
+                      <li key={x}>{x}</li>
+                    ))}
+                  </ol>
+                  <small>Use the scratchpad below to save your outline with this session.</small>
+                </details>
+              )}
+              <Inputs
+                q={q}
+                v={v}
+                locked={checked}
+                exam={exam || (r.mode === 'quiz' && !!r.seconds)}
+                set={answer}
+              />
             </>
           )}
           {!exam && !checked && !(r.hints[id] >= 5) && !['record', 'essay'].includes(q.interaction.kind) && (
@@ -196,7 +217,7 @@ export default function Exam() {
               </select>
             </label>
           )}
-          {tutor && (
+          {tutor && !busy && (
             <Lookup
               onUse={() => {
                 if (!checked) void act('lookup')
@@ -204,7 +225,7 @@ export default function Exam() {
               }}
             />
           )}
-          {tutor && !checked && (
+          {tutor && !busy && !checked && (
             <div className="row">
               <button onClick={() => act('hint')} disabled={r.hints[id] >= 5}>
                 {r.hints[id] >= 5
@@ -222,7 +243,7 @@ export default function Exam() {
             </div>
           )}
           {checked && <Feedback q={q} v={v} />}
-          {!exam && (
+          {!exam && !busy && (
             <details>
               <summary>Scratchpad & outline</summary>
               <textarea
@@ -236,7 +257,7 @@ export default function Exam() {
       </div>
       <footer className="row spread">
         <div className="row">
-          {back && (
+          {back && !busy && (
             <>
               <button disabled={r.pos === 0} onClick={() => go(r.pos - 1)}>
                 Previous
@@ -250,7 +271,7 @@ export default function Exam() {
           )}
         </div>
         <div className="row">
-          {!mediaLocked && (back || r.pos === count - 1) && (
+          {!busy && !mediaLocked && (back || r.pos === count - 1) && (
             <button
               onClick={() => {
                 if (confirm('Submit and lock this block? ' + unanswered + ' unanswered.')) void act('submit')
@@ -259,7 +280,7 @@ export default function Exam() {
               Submit section
             </button>
           )}
-          {!mediaLocked && r.pos < count - 1 && (
+          {!busy && !mediaLocked && r.pos < count - 1 && (
             <button className="primary" onClick={() => go(r.pos + 1)}>
               Next
             </button>

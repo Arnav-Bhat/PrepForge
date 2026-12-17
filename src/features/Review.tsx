@@ -1,4 +1,7 @@
-import { Link, useParams } from 'react-router-dom'
+import WritingFeedback from './WritingFeedback'
+import { Revision } from './Lab'
+import Grammar from './Grammar'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { db } from '../db'
@@ -140,12 +143,34 @@ export function Feedback({ q, v, result }: { q: Q; v: string[]; result?: Result 
             q.interaction.orders.map((ids, i) => <p key={i}>Accepted · {display(q, ids)}</p>)}
         </details>
       )}
+      {result && q.interaction.kind === 'essay' && <WritingFeedback result={result} />}
+      {result && q.interaction.kind === 'tokens' && points < total && (
+        <Grammar key={q.id} question={q} value={v} />
+      )}
       {q.rubric && (
         <div className="well stack">
           <h3>Self-review</h3>
           {q.rubric.map((x) => (
             <label key={x} className="row">
-              <input type="checkbox" />
+              <input
+                type="checkbox"
+                {...(result
+                  ? {
+                      defaultChecked: !!result.checkedCriteria?.includes(x),
+                      onChange: () =>
+                        db.transaction('rw', db.attempts, async () => {
+                          const row = await db.attempts.get(result.id)
+                          if (!row) return
+                          const criteria = row.checkedCriteria || []
+                          await db.attempts.update(row.id, {
+                            checkedCriteria: criteria.includes(x)
+                              ? criteria.filter((c) => c !== x)
+                              : [...criteria, x],
+                          })
+                        }),
+                    }
+                  : {})}
+              />
               {x}
             </label>
           ))}
@@ -190,6 +215,7 @@ export function Feedback({ q, v, result }: { q: Q; v: string[]; result?: Result 
         <>
           <Notes id={q.id} />
           <Lookup />
+          {!total && <Revision result={result} />}
           <AIReview a={result} />
         </>
       )}
@@ -204,6 +230,10 @@ function Assessment({ result: a }: { result: Result }) {
     <>
       {a.q.interaction.kind === 'record' && (
         <>
+          <small>
+            Transcript comparison measures word order and edits in your typed text. It cannot evaluate
+            pronunciation or fluency. No automatic speech recognition is required.
+          </small>
           {a.value[0] && <Recording id={a.value[0]} />}
           <label>
             Manual transcript
@@ -287,7 +317,14 @@ export default function Results() {
       [],
     ),
     start = useStart()
-  const [pos, set] = useState(0),
+  const [params] = useSearchParams()
+  const [selected, set] = useState<number>()
+  const pos =
+      selected ??
+      Math.max(
+        0,
+        a.findIndex((x) => x.q.id === params.get('item')),
+      ),
     x = a[pos],
     available = useBank(),
     byId = new Map(available.map((q) => [q.id, q]))
@@ -370,7 +407,7 @@ export default function Results() {
           ))}
         </div>
         <small>
-          {x.q.exam} / {x.q.section} · {label(x.q.skill)} · {x.assisted ? 'Assisted' : 'Independent'} ·{' '}
+          {x.q.exam} / {x.q.section} · {label(x.q.skill)} · {x.assisted?'Assisted':x.certainty===1?'Guessed':x.first?'Independent':'Repeat'} ·{' '}
           {Math.round(x.seconds)}s / {x.q.target}s
         </small>
         <p className="prose">{x.q.passage}</p>

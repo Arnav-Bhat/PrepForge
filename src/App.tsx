@@ -33,6 +33,7 @@ import {
 import { ui, useProfile, save, load, warn, library } from './store'
 import { strict } from './domain'
 const Studio = lazy(() => import('./features/Studio'))
+const Lab = lazy(() => import('./features/Lab'))
 const Knowledge = lazy(() => import('./features/Knowledge'))
 const Tutor = lazy(() => import('./features/Tutor'))
 const Reports = lazy(() => import('./features/Review').then((m) => ({ default: m.History })))
@@ -68,6 +69,7 @@ const groups = [
     ['quiz', 'Quiz builder', Clock3],
     ['sectional', 'Section tests', Timer],
     ['mocks', 'Full mocks', ClipboardList],
+    ['lab', 'Language lab', PenLine],
     ['writing', 'Writing lab', PenLine],
     ['speaking', 'Speaking lab', Mic],
   ],
@@ -188,6 +190,7 @@ function Shell() {
           <Routes>
             <Route path="/studio" element={<Studio />} />
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/lab" element={<Lab />} />
             <Route path="/knowledge" element={<Knowledge />} />
             <Route path="/tutor/:lessonId?" element={<Tutor />} />
             <Route path="/learn/:lessonId?" element={<Learn />} />

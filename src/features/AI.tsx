@@ -41,7 +41,7 @@ export function AISettings() {
               select(e.target.value as Service)
             }}
           >
-            {['Disabled', 'OpenAI', 'Anthropic'].map((x) => (
+            {['Disabled', 'OpenAI', 'Anthropic', 'Gemini', 'Ollama'].map((x) => (
               <option key={x}>{x}</option>
             ))}
           </select>
@@ -52,10 +52,17 @@ export function AISettings() {
               Model
               <input value={model} onChange={(e) => choose(e.target.value)} />
             </label>
-            <label>
-              API key
-              <input autoComplete="off" type="password" value={key} onChange={(e) => set(e.target.value)} />
-            </label>
+            {service === 'Ollama' ? (
+              <p>
+                Only use an installed, offline model at 127.0.0.1:11434. Check that your server has cloud
+                features disabled.
+              </p>
+            ) : (
+              <label>
+                API key
+                <input autoComplete="off" type="password" value={key} onChange={(e) => set(e.target.value)} />
+              </label>
+            )}
           </>
         )}
       </div>
@@ -117,7 +124,15 @@ export function AIReview({ a }: { a: Result }) {
     [reply, show] = useState(''),
     [busy, set] = useState(false),
     api = useRef<LLMProvider | null>(null)
-  if (!p.service || p.service === 'Disabled') return null
+  if (
+    !p.service ||
+    p.service === 'Disabled' ||
+    a.q.protected ||
+    a.q.quality?.reserved ||
+    a.q.quality?.neighbor ||
+    a.total
+  )
+    return null
   const spoken = a.q.interaction.kind === 'record',
     text = spoken ? a.transcript : a.value.join(' ')
   return (
@@ -125,13 +140,23 @@ export function AIReview({ a }: { a: Result }) {
       <button
         disabled={busy || !text}
         onClick={async () => {
-          if (!confirm('Send only this prompt and response text to ' + p.service + ' for paid processing?'))
+          if (
+            !confirm(
+              'Send this task, rubric and response text to ' +
+                p.service +
+                '? Your provider may retain data or charge fees.',
+            )
+          )
             return
           const model = provider(p.service!, p.model || '', p.key || '')
           api.current = model
           set(true)
           try {
-            const data = JSON.stringify({ prompt: a.q.stem, response: text, rubric: a.q.rubric })
+            const data = JSON.stringify({
+              prompt: a.q.audio?.turns.join(' ') || a.q.stem,
+              response: text,
+              rubric: a.q.rubric,
+            })
             const feedback = a.total
               ? await model.explainQuestion(data)
               : spoken
@@ -141,13 +166,18 @@ export function AIReview({ a }: { a: Result }) {
               'explanation' in feedback
                 ? feedback.explanation
                 : [
+                    'Provisional AI feedback',
+                    ...feedback.rubricCriteria,
+                    ...feedback.evidenceFromResponse,
                     ...feedback.strengths,
                     ...feedback.weaknesses,
                     ...feedback.threeConcreteImprovements,
+                    ...feedback.rewrittenExampleSentences,
                     ...feedback.limitations,
                   ].join('\n'),
             )
           } catch (e) {
+            show('AI unavailable. Continue with offline feedback and the rubric.')
             warn(e)
           } finally {
             set(false)
@@ -157,7 +187,9 @@ export function AIReview({ a }: { a: Result }) {
         Request AI feedback
       </button>
       {busy && <button onClick={() => api.current?.cancel()}>Cancel</button>}
-      <p>{reply}</p>
+      <p className="prose" role="status">
+        {reply}
+      </p>
     </div>
   )
 }
