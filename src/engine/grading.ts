@@ -1,4 +1,3 @@
-import { ordinary } from './skills'
 import { allOptions, day, spec, strict, type Card, type Q, type Result, type Run } from '../domain'
 function rational(raw: string) {
   const x = raw.trim()
@@ -178,20 +177,4 @@ export function remaining(r: Run, now: number) {
 export function canBack(r: Run) {
   return !strict(r) || spec.modules[r.block].back
 }
-export function followUps(q: Q, bank: Q[], seen: Set<string>) {
-  const a = bank
-    .filter(
-      (x) => ordinary(x) && x.fingerprint !== q.fingerprint && x.exam === q.exam && x.section === q.section,
-    )
-    .sort((x, y) => Number(seen.has(x.id)) - Number(seen.has(y.id)))
-  const out: Q[] = []
-  for (const level of [Math.max(1, q.difficulty - 1), q.difficulty, q.difficulty]) {
-    const left = a.filter((x) => !out.includes(x)),
-      match =
-        left.find((x) => x.skill === q.skill && x.difficulty === level) ??
-        left.find((x) => x.skill === q.skill) ??
-        left.find((x) => x.topic === q.topic)
-    if (match) out.push(match)
-  }
-  return out.map((x) => x.id)
-}
+export { drills as followUps } from './coaching'

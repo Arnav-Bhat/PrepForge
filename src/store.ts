@@ -87,9 +87,11 @@ export function useStart() {
     form?: Form,
     order?: string[],
     branch?: string,
+    coaching?: Run['coaching'],
   ) => {
     try {
       const r = create(pool, mode, title, seconds, form, order, branch)
+      if (!form && coaching) r.coaching = coaching
       await db.transaction('rw', db.runs, async () => {
         if (
           await db.runs

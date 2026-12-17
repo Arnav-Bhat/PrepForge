@@ -335,6 +335,9 @@ function Deck() {
       />
       <section className="panel stack">
         <div className="grid3">
+          <Link to={'/tutor/' + (p.exam === 'GRE' ? 'pairing' : 'word_formation')}>
+            Apply vocabulary in context
+          </Link>
           <Pick
             name="Skill drill"
             options={['Recognition', 'Recall', 'Synonym', 'Antonym', 'Spelling', 'Context']}

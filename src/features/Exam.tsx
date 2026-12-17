@@ -5,6 +5,8 @@ import { db } from '../db'
 import { type Run, current, strict, label } from '../domain'
 import { update, type Action } from '../engine/session'
 import { remaining, canBack, hasAnswer } from '../engine/grading'
+import { hints } from '../engine/hints'
+import { stepName } from '../engine/coaching'
 import { library, warn } from '../store'
 import { Lookup } from './Lookup'
 import { Media } from './Media'
@@ -60,6 +62,7 @@ export default function Exam() {
     )
   const q = current(r)
   if (!q) return <Empty>Missing snapshot. Restore your backup from Settings.</Empty>
+  const cues = hints(q)
   const id = q.id,
     v = draft[id] ?? r.answers[id] ?? [],
     exam = strict(r),
@@ -173,6 +176,7 @@ export default function Exam() {
           <small>
             {label(q.type)} · {exam ? q.section : label(q.skill)}
           </small>
+          {r.coaching?.kind === 'remediation' && <p className="well">{stepName(r.pos, q)}</p>}
           {q.audio && <Media run={r} act={act} now={now} />}
           {!mediaLocked && (
             <>
@@ -184,20 +188,24 @@ export default function Exam() {
           {tutor && (
             <Lookup
               onUse={() => {
-                void act('hint')
+                if (!checked) void act('lookup')
                 void act('pause')
               }}
             />
           )}
           {tutor && !checked && (
             <div className="row">
-              <button onClick={() => act('hint')} disabled={r.hints[id] >= q.hints.length}>
-                Show hint {(r.hints[id] || 0) + 1}
+              <button onClick={() => act('hint')} disabled={r.hints[id] >= 5}>
+                {r.hints[id] >= 5
+                  ? 'Solution shown'
+                  : r.hints[id] === 4
+                    ? 'Reveal full solution'
+                    : 'Show hint ' + ((r.hints[id] || 0) + 1)}
               </button>
               <button onClick={() => act('check')} disabled={!hasAnswer(v)}>
                 Check answer
               </button>
-              {q.hints.slice(0, r.hints[id] || 0).map((hint, i) => (
+              {cues.slice(0, r.hints[id] || 0).map((hint, i) => (
                 <p key={i}>{hint}</p>
               ))}
             </div>

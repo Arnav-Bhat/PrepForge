@@ -7,6 +7,7 @@ import { library, useBank, useProfile, useHistory, useStart } from '../store'
 import { Head, Empty } from '../ui'
 import { shuffle } from '../domain'
 import { Lookup } from './Lookup'
+import { pathway, strategies } from '../engine/lessons'
 import { Notes } from './Review'
 export default function Learn() {
   const { lessonId } = useParams(),
@@ -29,6 +30,21 @@ export default function Learn() {
         <Head title="Learning playbook" sub="Follow the sequence or jump straight to a topic." />
         <details className="panel">
           <summary>Strategy hub · pacing, revision and test day</summary>
+          {strategies
+            .filter((s) => s.exam === p.exam)
+            .map((s) => (
+              <details key={s.title} className="well">
+                <summary>{s.title}</summary>
+                <p>
+                  {s.use} {s.method}
+                </p>
+                <p>{s.example}</p>
+                <p>
+                  <b>Watch out</b> · {s.misuse} {s.limit}
+                </p>
+                <Link to={'/tutor/' + s.lesson}>Apply this strategy</Link>
+              </details>
+            ))}
           {guides.map(([name, body]) => (
             <div className="line" key={name}>
               <h3>{name}</h3>
@@ -83,35 +99,83 @@ export default function Learn() {
         Lesson unavailable
       </Empty>
     )
-  const pool = shuffle(
-    bank.filter((q) => q.lesson === l.id),
-    Date.now(),
-  )
+  const { pool, examples, example, links, earlier } = pathway(l, bank)
   return (
     <>
       <Head title={l.title} sub={l.section + ' · ' + l.duration + ' min'} />
       <section className="panel stack">
-        {l.prerequisite && <Link to={'/learn/' + l.prerequisite}>Prerequisite · {l.prerequisite}</Link>}
+        <p>
+          <strong>Goal</strong> · {example?.quality?.strategy || l.method} Then explain how you checked your
+          work.
+        </p>
+        <div className="row">
+          <Link className="primary" to={'/tutor/' + l.id}>
+            Diagnostic and guided practice
+          </Link>
+          {lessons
+            .filter((x) => earlier.has(x.id))
+            .map((x) => (
+              <Link key={x.id} to={'/learn/' + x.id}>
+                Prerequisite · {x.title}
+              </Link>
+            ))}
+        </div>
         <h3>Recognize the pattern</h3>
         <p>{l.concept}</p>
         <h3>Method</h3>
         <p>{l.method}</p>
-        {l.examples.map((e, i) => (
+        {example?.quality?.alternative && (
+          <p>
+            <b>Alternative approach</b> · {example.quality.alternative}
+          </p>
+        )}
+        {examples.map((e, i) => (
           <div className="well" key={i}>
             <b>Worked example {i + 1}</b>
-            <p>{e}</p>
+            <p className="prose">{e}</p>
           </div>
         ))}
         <h3>Before you answer</h3>
         <p>
-          {l.pitfall} Aim for {pool[0]?.target} seconds. If stuck, isolate what you know and eliminate
-          inconsistent choices.
+          {l.pitfall} {example && <>Aim for {example.target} seconds on a task like the first example. </>}
+          Tomorrow, recall the method and explain the trap before checking your notes.
         </p>
         <div className="row">
-          <button className="primary" onClick={() => start(pool.slice(0, 4), 'quiz', 'Knowledge check')}>
+          <button
+            disabled={!pool.length}
+            className="primary"
+            onClick={() =>
+              start(
+                shuffle(pool, Date.now()).slice(0, 4),
+                'quiz',
+                'Knowledge check',
+                0,
+                undefined,
+                undefined,
+                undefined,
+                { kind: 'checkpoint', skill: l.id },
+              )
+            }
+          >
             Knowledge check
           </button>
-          <button onClick={() => start(pool.slice(0, 8))}>Independent practice</button>
+          <button
+            disabled={!pool.length}
+            onClick={() =>
+              start(
+                shuffle(pool, Date.now()).slice(0, 8),
+                'quiz',
+                'Independent practice',
+                0,
+                undefined,
+                undefined,
+                undefined,
+                { kind: 'independent', skill: l.id },
+              )
+            }
+          >
+            Independent practice
+          </button>
         </div>
         {l.id === 'issue_writing' &&
           essays.map(([name, text, review]) => (
@@ -154,6 +218,15 @@ export default function Learn() {
           >
             Mixed revision
           </button>
+        </div>
+        <div className="row">
+          {lessons
+            .filter((x) => links.has(x.id))
+            .map((x) => (
+              <Link key={x.id} to={'/learn/' + x.id}>
+                Related · {x.title}
+              </Link>
+            ))}
         </div>
         <Notes id={l.id} />
       </section>

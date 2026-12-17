@@ -266,12 +266,39 @@ export default function Studio() {
           ))}
         </div>
       </section>
-      {selected&&<details className="panel stack"><summary>Related clusters for {selected.id}</summary>
-        {report?.clusters.filter(c=>c.ids.includes(selected.id)).map(c=><div className="row" key={c.kind+c.ids[0]}>
-        <strong>{c.kind} · {c.ids.length}</strong>
-        {c.ids.filter(v=>v!==selected.id).slice(0,5).map(k=><button key={k} onClick={()=>{filter('');task('');signature('');choose('');select('');search(k);inspect(k)}}>{k}</button>)}
-        </div>)}
-      </details>}
+      {selected && (
+        <details className="panel stack">
+          <summary>Related clusters for {selected.id}</summary>
+          {report?.clusters
+            .filter((c) => c.ids.includes(selected.id))
+            .map((c) => (
+              <div className="row" key={c.kind + c.ids[0]}>
+                <strong>
+                  {c.kind} · {c.ids.length}
+                </strong>
+                {c.ids
+                  .filter((v) => v !== selected.id)
+                  .slice(0, 5)
+                  .map((k) => (
+                    <button
+                      key={k}
+                      onClick={() => {
+                        filter('')
+                        task('')
+                        signature('')
+                        choose('')
+                        select('')
+                        search(k)
+                        inspect(k)
+                      }}
+                    >
+                      {k}
+                    </button>
+                  ))}
+              </div>
+            ))}
+        </details>
+      )}
       {selected && <Inspect key={selected.id} q={selected} />}
     </>
   )

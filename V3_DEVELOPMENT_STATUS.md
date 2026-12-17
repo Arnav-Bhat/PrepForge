@@ -30,3 +30,11 @@ F • verify migration, full integration, performance and offline behavior. Insp
 ### B verified locally
 
 Recovered all three unfinished generators and compiled versioned snapshots, five demand levels and reserved eligibility. Added audit, exposure and Studio modules, staging rebuild, benchmark input, backup checks and review exports. The final npm run content:rebuild, typecheck, 41 Vitest and dictionary validation passed. Lint, build and both Studio and benchmark Chrome tests passed before the last wording and stricter Quant overlap filter. Recheck at F. The bank has 14,702 screens, 15,422 slots, 13,838 mechanically eligible, 75 withheld and 351 reserved. All 40 forms and 260 paths validated. The 154-item export and subject audit notes remain pending human review. See EDUCATIONAL_QUALITY_REPORT.md. npm audit reported zero vulnerabilities. Next implement C against the saved bank, without regenerating unchanged content.
+
+## Release continuation
+
+Recovered d9fcedc and the interrupted Tutor working tree. The existing engine and migration suite passed 16 tests. Reconnected lesson strategies and remediation, then added the browser gate. Checkpoints still required in sequence are C (Tutor), D (mastery, map and planner), E (language and providers), F (full regression), V4 (interface, isolation and packs, then packaging) and V5 (frozen audit). See the dated updates below for completed gates.
+
+### 17 December 2026 · Phase C verified
+
+Passed lint, production build including typecheck, both Tutor contract tests and the Chrome workflow in tests/e2e/tutor.spec.ts. The test submitted a wrong numeric answer, corrected the explanation, opened a worked example, used all five hints, submitted remediation, reopened the schedule and note after refresh and entered guided practice. See TUTOR_ENGINE.md. The initial browser locator was corrected to use the accessible combobox name. Next is the confidence and mastery gate.

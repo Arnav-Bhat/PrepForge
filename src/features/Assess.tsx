@@ -1,5 +1,5 @@
-import {useLiveQuery} from 'dexie-react-hooks'
-import {db} from '../db'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from '../db'
 import { Benchmarks } from './Benchmarks'
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
@@ -16,8 +16,13 @@ export default function Assess() {
     mock = useLocation().pathname === '/mocks',
     start = useStart(),
     history = useHistory(),
-    views=useLiveQuery(()=>db.notes.where('id').startsWith('view:').primaryKeys(),[],[] as string[]),
-    seen = new Set([...history.map((a) => a.q.id),...library.getState().lessons.flatMap(l=>views.includes('view:'+l.id)?l.exampleIds||[]:[])])
+    views = useLiveQuery(() => db.notes.where('id').startsWith('view:').primaryKeys(), [], [] as string[]),
+    seen = new Set([
+      ...history.map((a) => a.q.id),
+      ...library
+        .getState()
+        .lessons.flatMap((l) => (views.includes('view:' + l.id) ? l.exampleIds || [] : [])),
+    ])
   const [media, ok] = useState(false)
   const [selected, set] = useState(spec.order[p.exam][p.exam === 'GRE' ? 2 : 0]),
     [branch, choose] = useState('lower'),

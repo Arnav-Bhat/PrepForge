@@ -196,6 +196,7 @@ export default function Practice() {
           <input type="checkbox" checked={timed} onChange={(e) => time(e.target.checked)} /> Timed session
         </label>
         <div className="row">
+          <Link to={'/tutor/' + skill}>Tutor guidance</Link>
           <Link to="/vocabulary">Lexical drills</Link>
           {p.exam === 'TOEFL' && (
             <button

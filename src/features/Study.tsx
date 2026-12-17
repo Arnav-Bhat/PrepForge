@@ -8,6 +8,7 @@ import { daily, plan, summary, weakest, firsts, estimate, patterns } from '../en
 import { Head, Empty, Pick, pct } from '../ui'
 import { DailyBlocks } from './DailyBlocks'
 import { Weekly } from './Weekly'
+import Mistakes from './Notebook'
 import { Notes } from './Review'
 function Daily() {
   const [search] = useSearchParams(),
@@ -62,6 +63,7 @@ function Daily() {
             2 · Learn {label(d.lesson)} · {d.lessonMinutes} min
           </Link>
         )}
+        {d.lesson && <Link to={'/tutor/' + d.lesson}>Get guided help</Link>}
         <DailyBlocks
           due={d.words}
           all={cards}
@@ -348,78 +350,6 @@ function Analytics() {
           </p>
         ))}
       </section>
-    </>
-  )
-}
-function Mistakes() {
-  const cards = useCards().filter((c) => c.kind === 'mistake'),
-    a = useHistory(),
-    start = useStart(),
-    [status, set] = useState('All'),
-    [skill, choose] = useState(''),
-    [error, filter] = useState('')
-  const rows = cards.flatMap((c) => {
-    const r = a.find((x) => x.id === c.ref)
-    return r ? [{ c, r }] : []
-  })
-  const list = rows.filter(
-    ({ c, r }) =>
-      (!skill || r.q.skill === skill) &&
-      (!error || r.diagnosis.cause === error) &&
-      (status === 'All' ||
-        (status === 'Due'
-          ? c.due <= day()
-          : status === 'Overdue'
-            ? c.due < day()
-            : status === 'Repeated'
-              ? c.lapses > 1
-              : status === 'New'
-                ? c.count === 1
-                : c.level === 4)),
-  )
-  return (
-    <>
-      <Head title="Mistake notebook" sub="Review intervals of 1, 3, 7 and 21 days">
-        <button disabled={!list.length} onClick={() => start(list.map((x) => x.r.q))}>
-          Retry selection
-        </button>
-      </Head>
-      <div className="grid3">
-        <Pick
-          name="Status"
-          value={status}
-          set={set}
-          options={['All', 'Due', 'Overdue', 'New', 'Repeated', 'Resolved']}
-        />
-        <Pick
-          name="Skill"
-          value={skill}
-          set={choose}
-          any="All"
-          options={unique(rows.map((x) => x.r.q.skill))}
-        />
-        <Pick
-          name="Cause"
-          value={error}
-          set={filter}
-          any="All"
-          options={unique(rows.map((x) => x.r.diagnosis.cause))}
-        />
-      </div>
-      {!list.length && <Empty>No matching mistakes.</Empty>}
-      {list.map(({ c, r }) => (
-        <div key={c.id} className="panel stack">
-          <small>
-            {r.q.skill} · {label(r.diagnosis.cause)} · {c.lapses} mistakes · Due {c.due}
-          </small>
-          <h3>{r.q.stem}</h3>
-          <div className="row">
-            <button onClick={() => start([r.q])}>Retry</button>
-            <Link to={'/results/' + r.session}>View analysis</Link>
-          </div>
-          <Notes id={r.q.id} />
-        </div>
-      ))}
     </>
   )
 }

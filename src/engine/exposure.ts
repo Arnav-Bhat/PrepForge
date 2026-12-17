@@ -6,20 +6,25 @@ function surface(q: Q) {
 }
 function signature(q: Q) {
   const text = surface(q)
-  return { text, words: grams(text), mask: maskNames(q.passage||q.audio?.turns.join(' ')||stimulus(q)), q }
+  return {
+    text,
+    words: grams(text),
+    mask: maskNames(q.passage || q.audio?.turns.join(' ') || stimulus(q)),
+    q,
+  }
 }
 // Exhaustive comparison against the small reserved pool, independently of the bounded discovery index.
 export function protectedIndex(items: Q[]) {
   const roots = Object.groupBy(items.filter((q) => q.protected).map(signature), (x) => x.q.type)
-  const exact=new Map(items.filter(q=>q.protected).map(q=>[surface(q),q.id]))
+  const exact = new Map(items.filter((q) => q.protected).map((q) => [surface(q), q.id]))
   return (q: Q) => {
     const a = signature(q)
-    if(exact.has(a.text))return exact.get(a.text)
+    if (exact.has(a.text)) return exact.get(a.text)
     for (const b of roots[q.type] || []) {
       if (q.id === b.q.id) return b.q.id
       if (a.text === b.text || q.fingerprint === b.q.fingerprint) return b.q.id
       if (q.section === 'Quant') {
-        if(similarity(a.words,b.words)>=.76)return b.q.id
+        if (similarity(a.words, b.words) >= 0.76) return b.q.id
         if (q.skill === b.q.skill && q.params && q.params.join() === b.q.params?.join()) return b.q.id
         continue
       }

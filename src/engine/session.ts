@@ -1,6 +1,7 @@
+import { explainCause } from './coaching'
 import { ordinary, usable } from './skills'
 import { db } from '../db'
-import { current, spec, strict, uid, type Run, type Q, type Result, type Form } from '../domain'
+import { day, current, spec, strict, uid, type Run, type Q, type Result, type Form } from '../domain'
 import { canBack, diagnose, followUps, grade, hasAnswer, remaining, route, schedule } from './grading'
 export function create(
   pool: Q[],
@@ -65,6 +66,7 @@ export type Action =
   | 'mark'
   | 'goto'
   | 'hint'
+  | 'lookup'
   | 'check'
   | 'hide'
   | 'pause'
@@ -126,7 +128,10 @@ export async function update(
       const marked = r.flags.includes(key)
       record(marked ? 'unmarked' : 'marked')
       r.flags = marked ? r.flags.filter((x) => x !== key) : [...r.flags, key]
+    } else if (action === 'lookup' && !strict(r) && !r.checked.includes(key)) {
+      record('lookup')
     } else if ((action === 'hint' || action === 'check') && ['daily', 'practice'].includes(r.mode)) {
+      if (r.checked.includes(key) || (action === 'hint' && (r.hints[key] || 0) >= 5)) invalid()
       record(action)
       if (action === 'hint') r.hints[key] = (r.hints[key] || 0) + 1
       else r.checked.push(key)
@@ -170,13 +175,26 @@ export async function update(
         const k = item.id,
           v = r.answers[k] || [],
           seconds = (r.time[k] || 0) / 1000,
-          assisted = !!r.hints[k]
+          hintLevel = Math.max(
+            r.hints[k] || 0,
+            r.events.some((e) => e.kind === 'lookup' && e.q === k) ? 2 : 0,
+          ),
+          assisted = !!hintLevel,
+          certainty = r.certainty?.[k]
         const g = grade(item, v),
           changes = r.events
             .filter((e) => e.q === k && e.value && ['selected', 'changed'].includes(e.kind))
             .map((e) => e.value!)
-        const diagnosis = diagnose(item, v, seconds, history, changes.slice(0, -1), expired, assisted)
-        if (g.points < g.total || seconds > item.target) diagnosis.follow = followUps(item, bank, seen)
+        const diagnosis = explainCause(
+          diagnose(item, v, seconds, history, changes.slice(0, -1), expired, assisted),
+          item,
+          g.points === g.total,
+          certainty,
+          hintLevel,
+        )
+        const review =
+          !!g.total && (g.points < g.total || seconds > item.target || assisted || certainty === 1)
+        if (review) diagnosis.follow = followUps(item, bank, new Set([...seen, ...r.ids]), diagnosis.cause)
         const result: Result = {
           id: id + '/' + k,
           session: id,
@@ -184,7 +202,13 @@ export async function update(
           at: now,
           seconds,
           assisted,
-          first: !(item.quality?.demonstration&&viewed.has('view:'+item.lesson)) && !seen.has(k) && !prior.has(item.fingerprint),
+          hintLevel,
+          certainty,
+          coaching: r.coaching,
+          first:
+            !(item.quality?.demonstration && viewed.has('view:' + item.lesson)) &&
+            !seen.has(k) &&
+            !prior.has(item.fingerprint),
           value: v,
           ...g,
           flag: r.flags.includes(k),
@@ -197,10 +221,35 @@ export async function update(
         total += g.total
         const cardId = 'mistake:' + k,
           old = await db.cards.get(cardId)
-        if (g.total && (g.points < g.total || old))
+        if (g.total && (review || old || r.coaching?.kind === 'checkpoint'))
           await db.cards.put(
-            schedule(cardId, 'mistake', result.id, old, g.points < g.total ? 0 : assisted ? 1 : 2),
+            schedule(
+              cardId,
+              'mistake',
+              result.id,
+              old,
+              g.points < g.total ? 0 : assisted || certainty === 1 ? 1 : 2,
+            ),
           )
+      }
+      if (r.coaching?.origin) {
+        const origin = await db.attempts.get(r.coaching.origin)
+        if (origin) {
+          const source = 'mistake:' + origin.q.id
+          const old = await db.cards.get(source)
+          const independent =
+            points === total &&
+            total > 0 &&
+            r.ids.every(
+              (k) =>
+                !r.hints[k] &&
+                r.certainty?.[k] !== 1 &&
+                !r.events.some((e) => e.kind === 'lookup' && e.q === k),
+            )
+          const card = schedule(source, 'mistake', origin.id, old, independent ? 2 : 0, 'transfer')
+          card.due = day(independent ? 3 : 1, new Date(now))
+          await db.cards.put(card)
+        }
       }
       r.completed.push(r.block)
       const next = r.order[r.completed.length]

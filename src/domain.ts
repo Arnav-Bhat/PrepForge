@@ -53,7 +53,7 @@ export const Quality = z
     eligible: z.boolean(),
     reserved: z.boolean().optional(),
     neighbor: s.optional(),
-    demonstration:z.boolean().optional(),
+    demonstration: z.boolean().optional(),
     state: z.enum([
       'draft',
       'structurally validated',
@@ -125,7 +125,7 @@ export const Lesson = z.object({
   method: id,
   pitfall: id,
   prerequisite: s,
-  exampleIds:strings.optional(),
+  exampleIds: strings.optional(),
   examples: strings,
   duration: n,
 })
@@ -195,6 +195,12 @@ export const defaults: Profile = {
   intensity: 1,
 }
 export const Event = z.object({ at: n, kind: id, q: id, value: strings.optional() })
+const certainty = z.union([z.literal(1), z.literal(2), z.literal(3)])
+const coaching = z.object({
+  kind: z.enum(['diagnostic', 'guided', 'independent', 'checkpoint', 'revision', 'remediation']),
+  skill: id,
+  origin: s.optional(),
+})
 export const Session = z.object({
   id,
   exam,
@@ -219,6 +225,8 @@ export const Session = z.object({
   answers: dict(strings),
   flags: strings,
   hints: dict(n),
+  coaching: coaching.optional(),
+  certainty: dict(certainty).optional(),
   events: Event.array(),
   audio: dict(s),
   audioEnd: n,
@@ -236,6 +244,10 @@ export const Diagnosis = z.object({
   why: s,
   follow: strings,
   confidence: s,
+  alternatives: strings.optional(),
+  intervention: s.optional(),
+  skills: strings.optional(),
+  correction: s.optional(),
 })
 export const Attempt = z.object({
   id,
@@ -247,6 +259,9 @@ export const Attempt = z.object({
   total: n,
   seconds: n,
   assisted: z.boolean(),
+  hintLevel: n.optional(),
+  coaching: coaching.optional(),
+  certainty: certainty.optional(),
   first: z.boolean(),
   diagnosis: Diagnosis,
   flag: z.boolean(),

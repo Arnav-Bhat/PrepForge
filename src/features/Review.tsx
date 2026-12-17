@@ -2,7 +2,9 @@ import { Link, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { db } from '../db'
-import { display, label, type Q, type Result } from '../domain'
+import { allOptions, display, label, type Q, type Result } from '../domain'
+import { causes, help, intervention, drills, stepName } from '../engine/coaching'
+import { requires } from '../engine/skills'
 import { useBank, useStart, useRuns } from '../store'
 import { diagnose, grade, transcript } from '../engine/grading'
 import { Empty, Head, pct } from '../ui'
@@ -33,7 +35,21 @@ export function Feedback({ q, v, result }: { q: Q; v: string[]; result?: Result 
     d = result?.diagnosis ?? diagnose(q, v, q.target, [], [])
   const start = useStart(),
     bank = useBank(),
-    follow = bank.filter((x) => d.follow.includes(x.id))
+    follow = d.follow.flatMap((id) => bank.find((q) => q.id === id) || [])
+  const card = useLiveQuery(() => db.cards.get('mistake:' + q.id), [q.id])
+  const correction = result?.diagnosis.correction
+  async function correct(value: string) {
+    if (!result) return
+    const seen = new Set((await db.attempts.orderBy('q.id').uniqueKeys()).map(String))
+    await db.attempts.update(result.id, {
+      diagnosis: {
+        ...result.diagnosis,
+        correction: value,
+        intervention: intervention(value || d.cause, q),
+        follow: drills(q, bank, seen, value),
+      },
+    })
+  }
   return (
     <div className="stack feedback">
       <h3 className={total ? (points === total ? 'good' : 'bad') : ''}>
@@ -55,6 +71,27 @@ export function Feedback({ q, v, result }: { q: Q; v: string[]; result?: Result 
             <div className="well">
               <b>Likely cause · {label(d.cause)}</b>
               <p>{d.evidence.join(' ')}</p>
+              <p>
+                {help[result.hintLevel ?? (result.assisted ? 1 : 0)]} · {d.confidence}
+              </p>
+              {result.diagnosis.alternatives?.length ? (
+                <small>Other possibilities · {result.diagnosis.alternatives.map(label).join(', ')}</small>
+              ) : null}
+              <p>
+                <b>Next step</b> · {result.diagnosis.intervention || intervention(d.cause, q)}
+              </p>
+              <label>
+                My assessment
+                <select value={correction || ''} onChange={(e) => correct(e.target.value)}>
+                  <option value="">Keep the suggested reason</option>
+                  {Object.keys(causes).map((x) => (
+                    <option value={x} key={x}>
+                      {label(x)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {card && <p>Scheduled review · {card.due}</p>}
               {d.factors.map((x) => (
                 <span className="badge" key={x}>
                   {label(x)}
@@ -73,6 +110,36 @@ export function Feedback({ q, v, result }: { q: Q; v: string[]; result?: Result 
         <b>Fast method</b>
         <p>{q.fast}</p>
       </div>
+      {total > 0 && (
+        <details className="well">
+          <summary>Reasoning and alternatives · {q.target} s</summary>
+          {q.quality?.alternative && (
+            <p>
+              <strong>Another method</strong> · {q.quality.alternative}
+            </p>
+          )}
+          <p>{q.quality?.misconception}</p>
+          {allOptions(q).map((o) => (
+            <p key={o.id}>
+              <b>
+                {v.includes(o.id) ? 'Your choice · ' : ''}
+                {o.text}
+              </b>{' '}
+              · {q.answer.includes(o.id) ? 'Fits' : 'Rejected'} · {o.why}
+            </p>
+          ))}
+          {q.interaction.kind === 'words' &&
+            q.interaction.prefixes.map((prefix, i) => (
+              <p key={i}>
+                {prefix}
+                {v[i] || '…'} → {prefix}
+                {q.answer[i]}
+              </p>
+            ))}
+          {q.interaction.kind === 'tokens' &&
+            q.interaction.orders.map((ids, i) => <p key={i}>Accepted · {display(q, ids)}</p>)}
+        </details>
+      )}
       {q.rubric && (
         <div className="well stack">
           <h3>Self-review</h3>
@@ -87,16 +154,38 @@ export function Feedback({ q, v, result }: { q: Q; v: string[]; result?: Result 
         </div>
       )}
       <div className="row">
+        <Link to={'/tutor/' + q.lesson}>Tutor guidance</Link>
         <Link to={'/learn/' + q.lesson}>Related lesson · {label(q.skill)}</Link>
         {follow.length > 0 && (
           <>
-            <button onClick={() => start(follow)}>Practise {follow.length} follow-up drills</button>
+            <button
+              onClick={() =>
+                start(follow, 'practice', 'Recovery', 0, undefined, undefined, undefined, {
+                  kind: 'remediation',
+                  skill: q.skill,
+                  origin: result?.id,
+                })
+              }
+            >
+              Practise {follow.length} follow-up drills
+            </button>
+            <ol>
+              {follow.map((x, i) => (
+                <li key={x.id}>{stepName(i, x)}</li>
+              ))}
+            </ol>
             {follow.some((x) => x.skill !== q.skill) && (
               <small>Includes closely related topics because this skill has limited matches.</small>
             )}
           </>
         )}
       </div>
+      {result &&
+      total > 0 &&
+      follow.length < 3 &&
+      (result.assisted || result.certainty === 1 || points < total || result.seconds > q.target) ? (
+        <p>Fewer than three suitable drills are available. Revisit the lesson first.</p>
+      ) : null}
       {result && (
         <>
           <Notes id={q.id} />
@@ -227,6 +316,27 @@ export default function Results() {
           </button>
         )}
       </Head>
+      {r.coaching && (
+        <section className="panel stack">
+          <h2>
+            {label(r.coaching.kind)} · {label(r.coaching.skill)}
+          </h2>
+          {!total ? (
+            <p>Review against the task rubric before progressing.</p>
+          ) : wrong.length || a.some((y) => y.assisted || y.certainty === 1) ? (
+            <>
+              <p>Practise the prerequisite with a worked example before an independent retry.</p>
+              <Link to={'/learn/' + (requires[r.coaching.skill]?.[0] || r.coaching.skill)}>
+                Review worked example
+              </Link>
+            </>
+          ) : (
+            <p>Independent success on this set. Check retention after a delay.</p>
+          )}
+          <Link to={'/tutor/' + r.coaching.skill}>Continue with tutor</Link>
+          <Link to="/mistakes">Review schedule</Link>
+        </section>
+      )}
       {r.mode === 'mock' && <Scores rows={a} />}
       {r.mode === 'daily' && (
         <div className="panel stack">
