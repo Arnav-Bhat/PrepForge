@@ -29,4 +29,12 @@ Study UX checkpoint c90f92e. A separate npm ci in an empty local proof directory
 
 Application and build scripts frozen at 1a9dfb3. npm run verify exited 0 on the final application, 87 tests and 24 Chrome journeys. npm run perf exited 0, including 56,700 independent Quant checks. Three content warnings still open. See VERIFICATION_REPORT.md and MANUAL_ACCEPTANCE.md. No remote, publication, version tag or licensing change.
 
-NEXT ACTION · package and check every archive entry, then recheck repository and release hygiene.
+## V5 · packaged web candidate
+
+Source 290f034. pwsh -NoProfile -File scripts/package-web.ps1 exited 0. [Candidate manifest](release-candidate.json) records version, exact revision, digest and manual limits. Local release/PrepForge-Web-1.0.0.zip is 18,798,199 bytes. All 167 entries matched the staged files by SHA-256. Extracted size 113,191,000 bytes. The extracted dashboard, service worker, form data and dictionary manifest returned HTTP 200 on the Windows localhost preview after replacing an inaccessible sandbox preview.
+
+Fresh Chrome 159.0.8154.60 opened the extracted app, reloaded offline and graded a GRE completion question without page errors. A separate Windows SAPI test synthesized a sentence to memory. Headless Chrome reported zero local English voices and microphone permission at prompt. No physical recording or audible result verified. Transcript practice remains available.
+
+Pattern checks across the nine source revisions and staged release found zero matching credentials, personal workspace paths or tracked backup/media candidates. Git objects were about 26 MiB before the final documentation updates. These checks cannot guarantee absence of private data. No hosted CI, tag or publication.
+
+NEXT ACTION · on a Windows x64 builder with MSVC, SDK and Rust, run npm ci, npm run build, npm run desktop:check and npm run desktop:build per docs/WINDOWS.md. Review the generated Cargo.lock. Complete clean install, upgrade, media, accessibility and independent educational checks in MANUAL_ACCEPTANCE.md before release. External AI is optional.

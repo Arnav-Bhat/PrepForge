@@ -1,0 +1,26 @@
+{
+  "product": "PrepForge",
+  "version": "1.0.0",
+  "channel": "release candidate",
+  "source": "290f0341b2b9f4e44f1d95cd960dca238b493922",
+  "artifact": "PrepForge-Web-1.0.0.zip",
+  "bytes": 18798199,
+  "files": 167,
+  "sha256": "d5526290ee0ff7fd6ebaba5ab0790bbb70d8364942b54057205fdac2ee8e3349",
+  "build": "npm ci, npm run verify, npm run perf, pwsh -File scripts/package-web.ps1",
+  "manual": "MANUAL_ACCEPTANCE.md",
+  "native": "Blocked by missing MSVC and Rust",
+  "license": "All rights reserved. No public redistribution.",
+  "changelog": "CHANGELOG.md",
+  "verification": "VERIFICATION_REPORT.md",
+  "limitations": [
+    "Dictionary gap of 14091 entries",
+    "Independent editorial review pending",
+    "Difficulty and timing not calibrated",
+    "Physical speech and microphone pending",
+    "No tested native binary"
+  ],
+  "acceptance": "Web automated checks passed. Manual checks pending. No tag or publication.",
+  "platform": "Windows x64 26300, Chrome 159.0.8154.60",
+  "archiveCheck": "167 files compared with SHA-256, extracted copy loaded in fresh Chrome, offline reload and GRE scoring passed"
+}
