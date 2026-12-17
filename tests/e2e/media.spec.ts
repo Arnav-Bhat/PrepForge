@@ -105,3 +105,47 @@ test('Repeat plays one prompt per strict item, auto-saves timed recordings and r
   await page.getByLabel('Manual transcript').fill(reference)
   await expect(page.getByText(/100% word accuracy/)).toBeVisible()
 })
+
+test('complete TOEFL mock keeps all nine blocks isolated and unlocks feedback', async ({ page }) => {
+  test.setTimeout(150000)
+  page.setDefaultTimeout(16000)
+  await page.clock.install()
+  await open(page, '/mocks')
+  await page.getByText('Test voice and microphone').click()
+  await page.getByText('Start mock').first().click()
+  for (const block of [
+    'Reading I',
+    'Reading II',
+    'Listening I',
+    'Listening II',
+    'Build',
+    'Email',
+    'Discussion',
+    'Repeat',
+    'Interview',
+  ]) {
+    await expect(page.locator('h1')).toHaveText(block)
+    await page.getByText('Begin section').click()
+    await expect(page.locator('.exam progress')).toBeVisible()
+    await expect(
+      page.getByText(/Show hint|Confidence \(optional\)|Transcript · assisted|Check answer|Correct answer/),
+    ).toHaveCount(0)
+    if (block.startsWith('Listening')) {
+      const n = Number(await page.locator('.exam progress').getAttribute('max'))
+      for (let i = 1; i <= n; i++) {
+        await expect(page.getByText(/Playback complete/)).toBeVisible()
+        await page.getByText(i === n ? 'Submit section' : 'Next', { exact: true }).click()
+      }
+    } else if (block === 'Repeat' || block === 'Interview') {
+      for (let i = 0; i < (block === 'Repeat' ? 7 : 4); i++) {
+        await expect(page.getByText(/Recording…/)).toBeVisible()
+        await page.waitForTimeout(750)
+        await page.clock.fastForward((block === 'Repeat' ? 12 : 45) * 1000)
+        await expect(page.getByText(block + ' · ' + (i + 1) + ' /', { exact: false })).toHaveCount(0)
+      }
+    } else await page.getByText('Submit section').click()
+  }
+  await page.waitForURL('**/results/**')
+  await expect(page.getByText('Listening · lower route')).toBeVisible()
+  await expect(page.getByText('Correct answer', { exact: true })).toBeVisible()
+})

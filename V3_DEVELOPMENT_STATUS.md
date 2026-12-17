@@ -46,3 +46,7 @@ Passed lint, production build including typecheck, both Tutor contract tests and
 ### 17 December 2026 · Phase E
 
 25 targeted tests passed across writing, grammar, practice supplements, providers and media. Seven Chrome workflows passed across the targeted runs including offline timed GRE Issue, email, discussion, rubric persistence, draft comparison, constrained order, simulated provider refusal, microphone denial and disconnection, repeat timing and interview recovery. Fixed delayed rubric checkbox feedback. Added a navigation guard while saving media for integrated verification. No live paid request or physical microphone test. Next is the full Phase F regression.
+
+### Phase F · 17 December 2026
+
+Integrated verification passed on the final V3 software. See RELEASE_STATUS.md for the current ledger, evidence and pending external gates. Historical V2 and interrupted reports are retained for comparison.

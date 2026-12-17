@@ -166,7 +166,7 @@ export function Media({
 }: {
   run: Run
   act: (a: Action, v?: string[], blob?: Blob) => Promise<void>
-  onBusy:(busy:boolean)=>void
+  onBusy: (busy: boolean) => void
   now: number
 }) {
   const q = current(r),
@@ -318,7 +318,10 @@ export function Media({
     if (phase === 'recording' && end) finish.current()
     else if (exam && !record && r.audioEnd && state === 'done' && !busy.current) void advance().catch(warn)
   }, [left, state, phase, end])
-  useEffect(()=>{onBusy(!exam&&phase!=='idle');return ()=>onBusy(false)},[phase,exam,onBusy])
+  useEffect(() => {
+    onBusy(!exam && phase !== 'idle')
+    return () => onBusy(false)
+  }, [phase, exam, onBusy])
   const capturing = phase === 'recording'
   return (
     <div className="well stack">

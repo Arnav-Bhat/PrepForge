@@ -182,7 +182,9 @@ export async function update(
         (strict(r) && q.audio && (media !== 'done' || now >= r.audioEnd))
       )
         invalid()
-      record(hasAnswer(value) ? (hasAnswer(r.answers[key]) ? 'changed' : 'selected') : 'cleared', value)
+      if (q.interaction.kind !== 'essay')
+        record(hasAnswer(value) ? (hasAnswer(r.answers[key]) ? 'changed' : 'selected') : 'cleared', value)
+      else if (!r.answers[key]) record('started draft')
       r.answers[key] = value
     } else if (action === 'note' && !strict(r)) r.notes[key] = value[0]
     else if (action === 'pause' && !strict(r)) {

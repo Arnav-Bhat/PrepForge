@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { contextFor } from '../engine/contexts'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Volume2, Bookmark } from 'lucide-react'
@@ -278,7 +279,7 @@ function Deck() {
     )
   const word = candidate?.id === id && candidate.senses[+i] ? candidate : undefined
   const contexts = useLiveQuery(() => json<string[][]>('/bank/confusables.json'), [], [])
-  const context = +i === 0 ? contexts.find((c) => c[0] === word?.lemma) : undefined
+  const context = word ? contextFor(word, +i, contexts) : undefined
   const task =
       word &&
       (kind === 'Context' && context
@@ -300,9 +301,17 @@ function Deck() {
     set('')
     reveal(false)
   }
+  const contextual =
+    kind === 'Context'
+      ? due.filter((c) => {
+          const [id, i] = c.ref.split('|')
+          const w = pool.find((x) => x.id === id)
+          return w && contextFor(w, +i, contexts)
+        })
+      : due
   const filtered = fresh.filter((w) =>
     kind === 'Context'
-      ? contexts.some((c) => c[0] === w.lemma)
+      ? !!contextFor(w, 0, contexts)
       : kind === 'Antonym'
         ? !!w.senses[0].antonyms.length
         : kind === 'Synonym'
@@ -361,12 +370,12 @@ function Deck() {
         {!queue.length ? (
           <button
             className="primary"
-            disabled={!due.length && !newCount}
+            disabled={!contextual.length && !newCount}
             onClick={() =>
-              start([...due.map((c) => c.ref), ...filtered.slice(0, newCount).map((w) => w.id + '|0')])
+              start([...contextual.map((c) => c.ref), ...filtered.slice(0, newCount).map((w) => w.id + '|0')])
             }
           >
-            Study {due.length} due + {newCount} new
+            Study {contextual.length} due + {newCount} new
           </button>
         ) : task && word ? (
           <>
@@ -402,7 +411,7 @@ function Deck() {
                 </b>
                 <p>{word.senses[+i].definition}</p>
                 <p>{word.senses[+i].examples[0]}</p>
-                {context && <p>{context[4]}</p>}
+                {kind === 'Context' && context && <p>{context[4]}</p>}
                 <div className="row">
                   {['Again', 'Hard', 'Good', 'Easy'].map((x, j) => (
                     <button

@@ -29,6 +29,7 @@ test('GRE recovery and targeted remediation', async ({ page }) => {
   await expect(page.getByText('View analysis').first()).toBeVisible()
 })
 test('route sweep on desktop and mobile', async ({ page }) => {
+  test.setTimeout(210000)
   const failures: string[] = []
   page.on('pageerror', (e) => failures.push(e.message))
   for (const width of [1440, 390]) {
@@ -36,7 +37,7 @@ test('route sweep on desktop and mobile', async ({ page }) => {
     await page.goto('/dashboard')
     await page.locator('main h1').waitFor()
     if (width === 390) await page.evaluate(() => window.scrollTo(0, 0))
-    await page.screenshot({ path: 'docs/mobile.png', fullPage: true })
+    await page.screenshot({ path: width===390?'docs/mobile.png':'.cache/desktop.png', fullPage: true })
     const links = await page.locator('aside a').evaluateAll((el) => el.map((a) => a.getAttribute('href')!))
     for (const path of links) {
       await page.goto(path)

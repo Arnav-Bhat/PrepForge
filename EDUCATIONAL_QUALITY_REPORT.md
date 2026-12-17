@@ -43,3 +43,21 @@ The script shuffles the unprotected pool with seed 160126 and takes each skill, 
 - Substitute both choices and compare the complete claims · 700
 - Verify polarity and grammar across every blank · 900
 - Look for other plausible endings of the same length · 80
+## Release sample recheck · 17 December
+
+These are developer inspections of unprotected examples, additional to the Phase B audits. No external editor has signed off.
+
+- q-net_price-20261262 correctly removes tax before recovering the discount base. Multiplying 1,040 by 0.8 and then 1.1 gives 915.20. For q-order_target-20261262 the previous three counts total 287 before cancellations, so 476 minus 285 gives the required 191. The final subtraction alone would miss the canceled orders.
+- In se698 the specialists’ inability to make sense of the report supports both opaque and impenetrable. Unconvincing would describe a different problem. In tc898 tailoring every provision makes variation a basis of the design. In rc148-1 the comparison group’s records exist. There is no evidence its later results have been analyzed.
+- In words0 the singular surface requires reflects and absorbs. In daily319-3 the exception permits use of the published example. The check-in change has broader scope. The neighboring tower explicitly supports the daylight inference in talk119-2.
+- In email148 the sample thanks the organizer, explains continued participation and offers to share the experience. The proposed video is an invented but plausible detail. Interview49-2 asks about practical implications of large print. Review disability-related scenarios for sensitivity and naturalness. Repeat498 calls for verbatim reproduction. Its typed edit distance cannot judge the recording.
+- The grammar repair from approved to approve after did is grammatical. The curated infer and imply contexts distinguish a reader’s conclusion from a writer’s suggestion. Context drills now have 28 selected sentence completions. These remain a small sense-specific subset of the 10,000-word curriculum.
+- The guided percentages workflow checks that a learner can replace the initial explanation with a reference-base error. A fresh transfer is evidence of practice. Repeated numerical frames alone do not demonstrate broad transfer.
+
+### Final stratification
+
+There are 10,062 exact stem strings. A short instruction repeated across many recordings can have just one stem. Conversely, one algorithm can generate many different stems. The 1,620 audio IDs cover 120 talks, 120 announcements, 200 conversations, 480 response prompts, 500 repetitions and 200 interview turns. Fifty interview sets have four turns each. The six email, five discussion, two interview and 24 Issue template labels are not counts of independently established reasoning demands.
+
+The second pass sampled all 22 task labels from protected material at the highest available demand level within each type, alongside the ordinary examples above and earlier source audits. Checked unit changes, reversing discounts, domain restrictions, strict integer bounds, conditional denominators and relative changes in the Quant examples. Reviewed semantic pivots, evidence sufficiency and degree in the verbal sample. Listening decisions depended on a specific change, constraint, intention or stance. The highest available announcement and response samples were level two. This limits the challenge of those categories. No keys or excerpts from these forms are reproduced here.
+
+The supplemental grammar tests check every enumerated order and rule out missing tokens. The five email workshop situations vary audience, purpose and register. The three model annotations address a qualification, a courteous alternative and an evaluation design respectively. They illustrate a method for a particular prompt. The same response would be inappropriate for different tasks. Interview49-2 remains a sensitivity review item. It asks for a practical consideration, has no binary key and can be answered without assuming a negative view of accommodations. No new confirmed key error was found in this sample. The review queue remains open.
