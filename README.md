@@ -1,3 +1,68 @@
+## 🚀 Get Started
+
+[![Launch PrepForge](https://img.shields.io/badge/Launch-PrepForge-635BFF?style=for-the-badge)](https://app.prepforge.workers.dev)
+[![Download Windows](https://img.shields.io/badge/Download-Windows-0078D4?style=for-the-badge&logo=windows)](https://github.com/Arnav-Bhat/PrepForge/releases/download/v1.1.0/PrepForge-Setup-x64.exe)
+[![Release](https://img.shields.io/badge/Release-v1.1.0-success?style=for-the-badge)](https://github.com/Arnav-Bhat/PrepForge/releases/tag/v1.1.0)
+
+**Learn smarter. Practise deliberately. Improve continuously.**
+
+PrepForge is a free, local-first preparation platform for the GRE General Test and TOEFL iBT, designed to bring structured learning, examination practice, intelligent remediation and performance analytics into one unified experience.
+
+### Availability
+
+| Platform | Access |
+|---|---|
+| Live Web Application | [Launch PrepForge](https://app.prepforge.workers.dev) |
+| Windows Desktop | [Download Installer](https://github.com/Arnav-Bhat/PrepForge/releases/download/v1.1.0/PrepForge-Setup-x64.exe) |
+| Progressive Web App | Install through Chrome or Edge |
+| Web Distribution | [Download ZIP](https://github.com/Arnav-Bhat/PrepForge/releases/download/v1.1.0/PrepForge-Web-1.1.0.zip) |
+| Stable Release | [v1.1.0](https://github.com/Arnav-Bhat/PrepForge/releases/tag/v1.1.0) |
+
+### Platform at a Glance
+
+| Metric | Coverage |
+|---|---:|
+| Assessment screens | 14,702 |
+| Response opportunities | 15,422 |
+| GRE practice examinations | 20 |
+| TOEFL practice examinations | 20 |
+| Dictionary entries (lemma/POS) | 135,909 |
+| Prioritized vocabulary words | 10,000 |
+| Structured lesson paths | 85 |
+| Adaptive examination routes | 260 |
+| Mathematical verification checks | 56,700 |
+| Unit and integration tests passed | 95 |
+| Browser student workflows passed | 31 |
+
+### Core Capabilities
+
+- Adaptive GRE and TOEFL examination simulation
+- Personalized daily study plans
+- Automated mistake diagnosis and targeted remediation
+- Independent reassessment and mastery tracking
+- Vocabulary learning, dictionary and spaced repetition
+- Writing, listening and speaking practice
+- Performance analytics and confidence tracking
+- Offline-first learning and local progress storage
+- Learner profiles and portable progress backups
+- Optional AI-powered learning assistance
+
+### Technology Stack
+
+React 19 · TypeScript · Vite · Tailwind CSS · Tauri 2 · Rust · IndexedDB · Dexie · Zustand · Zod · Vitest · Playwright · Cloudflare Workers
+
+### Privacy and Accessibility
+
+No mandatory account, subscription or API key is required for core learning functionality. Learner progress is stored locally, with optional backup and restoration.
+
+### Educational Transparency
+
+PrepForge is an independent educational platform and is not affiliated with or endorsed by ETS.
+
+Practice scores are unofficial estimates and have not been independently calibrated. Official examination materials should be used alongside PrepForge for readiness assessment.
+
+[Read the Educational Quality Audit](EDUCATIONAL_QUALITY_AUDIT.md)
+
 # PrepForge
 
 **Unofficial practice platform — not affiliated with ETS.**
